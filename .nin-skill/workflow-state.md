@@ -2,8 +2,8 @@
 project: "qa-scanshard-tags (ScanTag)"
 project_type: "khác"     # Chrome extension MV3 (công cụ QA nội bộ)
 phase: maintain
-status: in_progress
-gate: null
+status: awaiting_human_approval
+gate: G5
 blocked_reason: null
 cycle: 2
 change_ref: docs/changes/C2-icon-update-check.md
@@ -73,7 +73,7 @@ artifacts:
   - {path: docs/qa-report.md, phase: qa}
   - {path: docs/reports/deploy-1.md, phase: deploy}
 context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md, docs/ui-spec.md, docs/plan.md]
-current_task: "C2 Deploy: commit + push v4.1"
+current_task: "Chờ G5 chu trình 2"
 next_task: "Maintain: chờ thay đổi mới (tồn đọng F7, N3, nit)"
 last_verification: {date: 2026-12-09, command: "demo C trong Browser pane: chạy T3–T6, thêm kiểm tra State, scan có tiến trình", result: "đúng như analysis bản 2; chưa xem trong Chrome của người dùng"}
 updated: 2026-12-09
@@ -82,10 +82,22 @@ updated: 2026-12-09
 ## Tóm tắt cho người đọc
 
 - **Giai đoạn / trạng thái hiện tại:** Maintain, chu trình v4.0 hoàn tất.
-- **Đang chờ:** người dùng chạy QA chu trình 2 (U1–U6).
+- **Đang chờ:** G5 chu trình 2 (v4.1 đã lên GitHub).
 - **Hành động tiếp theo:** /vc kèm yêu cầu thay đổi mới (tồn đọng: F7, N3, nit).
 
 ## Nhật ký bàn giao
+
+### 2026-12-09 — Deploy chu trình 2 (v4.1)
+1. Giai đoạn vừa làm: QA (người dùng U1–U6 PASS) → G4 → Deploy.
+2. Đầu vào và phiên bản artifact: qa-report.md 58b6fadb…, commit 95980b0.
+3. Việc đã làm: commit + push v4.1; ghi deploy-2.md.
+4. File đã tạo/sửa: docs/reports/deploy-2.md, qa-report.md, state.
+5. Lệnh đã chạy và kết quả thực tế: ls-remote main = 95980b0; manifest GitHub 4.1; checkUpdate thật: 4.1 không báo, 4.0 báo NEW.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: nit F4–F6 (review-3), F7/N3 cũ; user 4.0 cài tay 4.1.
+8. Trạng thái workflow sau khi kết thúc: deploy completed, gate G5.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt G5 chu trình 2.
 
 ### 2026-12-09 — Review 3 + sửa + QA C2 (phần Claude)
 1. Giai đoạn vừa làm: Review C2 (subagent), vòng sửa, QA tự động.
