@@ -2,8 +2,8 @@
 project: "qa-scanshard-tags (ScanTag)"
 project_type: "khác"     # Chrome extension MV3 (công cụ QA nội bộ)
 phase: deploy
-status: in_progress
-gate: null
+status: awaiting_human_approval
+gate: G5
 blocked_reason: null
 cycle: 1
 change_ref: null
@@ -18,7 +18,7 @@ phases:
   code: completed
   review: completed
   qa: approved
-  deploy: in_progress
+  deploy: completed
   maintain: not_started
 
 approvals:
@@ -66,8 +66,9 @@ artifacts:
   - {path: docs/reports/review-1.md, phase: review}
   - {path: docs/reports/review-2.md, phase: review}
   - {path: docs/qa-report.md, phase: qa}
+  - {path: docs/reports/deploy-1.md, phase: deploy}
 context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md, docs/ui-spec.md, docs/plan.md]
-current_task: "Deploy: commit v4.0, tạo repo GitHub, push"
+current_task: "Chờ G5 (xác nhận hoàn tất)"
 next_task: "Sau G2b: Code T1 → T2, T3 → T4 → T5 → QA T6"
 last_verification: {date: 2026-12-09, command: "demo C trong Browser pane: chạy T3–T6, thêm kiểm tra State, scan có tiến trình", result: "đúng như analysis bản 2; chưa xem trong Chrome của người dùng"}
 updated: 2026-12-09
@@ -76,10 +77,22 @@ updated: 2026-12-09
 ## Tóm tắt cho người đọc
 
 - **Giai đoạn / trạng thái hiện tại:** Code.
-- **Đang chờ:** người dùng chọn tên repo / chế độ riêng tư trước khi push.
+- **Đang chờ:** G5 — người dùng xác nhận hoàn tất chu trình v4.0.
 - **Hành động tiếp theo:** duyệt G2b → Claude code T1–T5 → Review → QA.
 
 ## Nhật ký bàn giao
+
+### 2026-12-09 — Deploy
+1. Giai đoạn vừa làm: Deploy (G4 valid).
+2. Đầu vào và phiên bản artifact: qa-report.md 0080c921…, ScantagExt a96f2768….
+3. Việc đã làm: commit v4.0 (20101a4), tạo repo public Nintest01/qa-scanshard-tags, push main; ghi deploy-1.md.
+4. File đã tạo/sửa: docs/reports/deploy-1.md, state.
+5. Lệnh đã chạy và kết quả thực tế: gh repo create … --push → ok; ls-remote main = 20101a4; repo PUBLIC; manifest 4.0 trên GitHub.
+6. Quyết định/giả định mới: repo public theo lựa chọn người dùng.
+7. Blockers, rủi ro, việc chưa làm: hostname nội bộ công khai; F7, N3, nit còn mở.
+8. Trạng thái workflow sau khi kết thúc: deploy completed, gate G5.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: xác nhận G5 → Maintain.
 
 ### 2026-12-09 — QA
 1. Giai đoạn vừa làm: QA T6.
