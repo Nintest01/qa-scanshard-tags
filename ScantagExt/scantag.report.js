@@ -14,7 +14,8 @@
   };
   var SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   var MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-  var W = 1000, L = 56, R = W - 56, SCALE = 2;
+  var W = 1000, L = 56, R = W - 56, MIN_W = 480, SCALE = 2;
+  var maxX = 0; // right-most drawn content, used to trim the canvas width
   var CHIP_H = 20, CHIP_PAD = 8, CHIP_GAP = 5, CHIP_LINE = 25, CELL_PAD = 10, MIN_ROW = 32;
 
   function fmtDate() {
@@ -31,6 +32,8 @@
   function txt(ctx, x, y, s, f, size, color, weight, align) {
     font(ctx, f, size, weight); ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = align || "left";
     ctx.fillText(String(s), x, y); ctx.textAlign = "left";
+    var w = ctx.measureText(String(s)).width;
+    maxX = Math.max(maxX, align === "center" ? x + w / 2 : align === "right" ? x : x + w);
   }
   // shorten to maxW with an ellipsis (font must already be set)
   function fit(ctx, s, maxW) {
@@ -40,6 +43,7 @@
     return s + "…";
   }
   function stateColors(st) {
+    st = String(st || "").toLowerCase();
     if (st === "open") return [C.ok, C.okBg];
     if (st === "maintenance") return [C.warn, C.warnBg];
     return [C.grey, C.greyBg];
@@ -57,22 +61,22 @@
     return { chips: out, lines: tags.length ? line + 1 : 1 };
   }
 
-  function pass(ctx, data, draw) {
+  function pass(ctx, data, lineRight) {
     var M = root.__STMatch, scan = data.scan, view = data.view;
     var lv = M.cur(view), scope = M.scopeAt(scan.shards, view.levels, lv), checks = view.levels[lv].checks;
     var list = M.visible(scan, view), focus = M.focusTags(view.levels), only = M.onlyMatch(scan, view);
     var y = 40;
 
-    if (draw) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, 100000); }
-    if (draw) txt(ctx, L, y + 11, "Shard Tag Report · " + (scan.env || "env"), SANS, 22, C.ink, "bold");
+    { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, 100000); }
+    txt(ctx, L, y + 11, "Shard Tag Report · " + (scan.env || "env"), SANS, 22, C.ink, "bold");
     y += 30;
-    if (draw) txt(ctx, L, y + 8, fmtDate() + " · " + (scan.scopeType === "picked" ? scan.shards.length + " specific shards" : "all shards (" + scan.shards.length + ")") + " · EXACT · ScanTag", MONO, 12.5, C.muted);
+    txt(ctx, L, y + 8, fmtDate() + " · " + (scan.scopeType === "picked" ? scan.shards.length + " specific shards" : "all shards (" + scan.shards.length + ")") + " · EXACT · ScanTag", MONO, 12.5, C.muted);
     y += 30;
 
     if (lv > 0) {
       var prev = [];
       for (var i = 0; i < lv; i++) prev = prev.concat(view.levels[i].checks);
-      if (draw) {
+      {
         font(ctx, SANS, 14); var pre = "Scope: shards that ", pw = ctx.measureText(pre).width;
         txt(ctx, L, y + 9, pre, SANS, 14, C.ink);
         font(ctx, MONO, 13.5, "bold");
@@ -84,10 +88,10 @@
       y += 24;
     }
     if (checks.length) {
-      if (draw) txt(ctx, L, y + 9, "Checks:", SANS, 14, C.ink);
+      txt(ctx, L, y + 9, "Checks:", SANS, 14, C.ink);
       y += 22;
       checks.forEach(function (c) {
-        if (draw) {
+        {
           font(ctx, MONO, 13);
           var s = fit(ctx, "• " + M.label(c), R - L - 160);
           txt(ctx, L + 8, y + 9, s, MONO, 13, C.ink);
@@ -96,7 +100,7 @@
         }
         y += 20;
       });
-      if (only) { if (draw) txt(ctx, L + 8, y + 9, "Matching shards only (" + list.length + ").", MONO, 12.5, C.muted); y += 20; }
+      if (only) { txt(ctx, L + 8, y + 9, "Matching shards only (" + list.length + ").", MONO, 12.5, C.muted); y += 20; }
     }
     y += 12;
 
@@ -106,11 +110,12 @@
     var cCheck = n ? Math.max(56, Math.min(view.showTags ? 100 : 140, Math.floor((view.showTags ? rest - 300 : rest) / n))) : 0;
     var cAll = view.showTags ? Math.max(200, rest - n * cCheck) : 0;
     var tableW = fixed + n * cCheck + cAll;
+    maxX = Math.max(maxX, L + tableW);
     var xState = L + cShard, xTags = xState + cState, xCheck0 = xTags + cTags, xAll = xCheck0 + n * cCheck;
 
     // header
     var hh = 30;
-    if (draw) {
+    {
       ctx.fillStyle = C.head; ctx.fillRect(L, y, tableW, hh);
       ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(L, y, tableW, hh);
       txt(ctx, L + CELL_PAD, y + hh / 2, "Shard", SANS, 11.5, C.muted, "bold");
@@ -127,7 +132,7 @@
     list.forEach(function (s) {
       var lay = (view.showTags && s.found) ? layoutChips(ctx, s.tags, cAll - CELL_PAD * 2) : null;
       var rh = Math.max(MIN_ROW, lay ? CELL_PAD * 2 + lay.lines * CHIP_LINE - (CHIP_LINE - CHIP_H) : 0);
-      if (draw) {
+      {
         var mid = y + Math.min(rh, MIN_ROW) / 2 + (rh > MIN_ROW ? (CELL_PAD + CHIP_H / 2) - MIN_ROW / 2 : 0);
         ctx.fillStyle = s.found ? "#ffffff" : C.missBg; ctx.fillRect(L, y, tableW, rh);
         ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(L, y, tableW, rh);
@@ -162,24 +167,27 @@
       }
       y += rh;
     });
-    if (!list.length) { y += 10; if (draw) txt(ctx, L, y + 8, "No shard matches.", SANS, 13, C.muted); y += 16; }
+    if (!list.length) { y += 10; txt(ctx, L, y + 8, "No shard matches.", SANS, 13, C.muted); y += 16; }
 
     y += 20;
-    if (draw) { ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); }
+    { ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(lineRight || R, y); ctx.stroke(); }
     y += 14;
-    if (draw) txt(ctx, L, y + 6, 'green = tag in a check · red = "must NOT have" tag still on the shard', MONO, 10.5, C.muted);
+    txt(ctx, L, y + 6, 'green = tag in a check · red = "must NOT have" tag still on the shard', MONO, 10.5, C.muted);
     y += 26;
     return y;
   }
 
   function renderReportCanvas(data) {
+    // measuring pass: draw on a scratch canvas to get the height and the right-most content edge
+    maxX = 0;
+    var h = pass(document.createElement("canvas").getContext("2d"), data);
+    var w = Math.min(W, Math.max(MIN_W, Math.ceil(maxX) + L)); // right margin = left margin
     var canvas = document.createElement("canvas");
-    var h = pass(canvas.getContext("2d"), data, false);
-    canvas.width = Math.round(W * SCALE);
+    canvas.width = Math.round(w * SCALE);
     canvas.height = Math.round(h * SCALE);
     var ctx = canvas.getContext("2d");
     ctx.scale(SCALE, SCALE);
-    pass(ctx, data, true);
+    pass(ctx, data, w - L);
     return canvas;
   }
 

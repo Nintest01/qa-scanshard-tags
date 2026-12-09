@@ -1,5 +1,5 @@
 /*
- * background.js — ScanTag service worker (v4.0).
+ * background.js — ScanTag service worker (v4.1).
  * Scan + evidence capture run HERE (survive popup close / tab switch).
  *
  * Capture recipe ported from CalCheck v2.20 (chrome.debugger / CDP):
@@ -546,6 +546,34 @@ async function runVerify(msg) {
 }
 
 // ---------------- router ----------------
+// ---------------- UPDATE CHECK (version on GitHub main) ----------------
+// Admin rule: every release pushed to main must bump "version" in ScantagExt/manifest.json.
+// raw.githubusercontent.com sends Access-Control-Allow-Origin: *, so no extra host permission.
+var UPDATE_MANIFEST = "https://raw.githubusercontent.com/Nintest01/qa-scanshard-tags/main/ScantagExt/manifest.json";
+async function checkUpdate() {
+  var cur = chrome.runtime.getManifest().version;
+  var o = await chrome.storage.local.get("st_update"), u = (o && o.st_update) || {};
+  u.current = cur; u.checkedAt = Date.now();
+  try {
+    var r = await fetch(UPDATE_MANIFEST, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    var v = (await r.json()).version;
+    if (!v) throw new Error("no version in remote manifest");
+    u.latest = String(v); u.error = "";
+  } catch (e) { u.error = errMsg(e); } // network error: keep the last known latest, say nothing
+  u.newer = !!u.latest && __STMatch.cmpVersion(u.latest, cur) > 0;
+  await chrome.storage.local.set({ st_update: u });
+  try {
+    chrome.action.setBadgeText({ text: u.newer ? "NEW" : "" });
+    if (u.newer) chrome.action.setBadgeBackgroundColor({ color: "#c0392b" });
+  } catch (e) {}
+  return u;
+}
+function scheduleUpdateCheck() { try { chrome.alarms.create("st-update", { periodInMinutes: 360 }); } catch (e) {} checkUpdate(); }
+chrome.runtime.onInstalled.addListener(scheduleUpdateCheck);
+chrome.runtime.onStartup.addListener(scheduleUpdateCheck);
+chrome.alarms.onAlarm.addListener(function (a) { if (a.name === "st-update") checkUpdate(); });
+
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg || typeof msg.type !== "string" || msg.target === "offscreen") return;
   if (msg.type === "ST_GET_RUN") { sendResponse(snapshot()); return; }
@@ -557,6 +585,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     } catch (e) {}
     sendResponse({ ok: true }); return;
   }
+  if (msg.type === "ST_CHECK_UPDATE") { checkUpdate().then(sendResponse, function () { sendResponse(null); }); return true; }
   if (msg.type === "ST_SCAN") { doScan(msg); sendResponse({ started: true }); return true; }
   if (msg.type === "ST_CAPTURE_EVIDENCE") { runEvidence(msg); sendResponse({ started: true }); return true; }
   if (msg.type === "ST_LIST_SHARDS") { listShards(msg).then(sendResponse); return true; }

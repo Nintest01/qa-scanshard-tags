@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ScanTag \u2014 KM Shard Tag Scanner",
-  "version": "4.0",
+  "version": "4.1",
   "description": "Scan all or specific KM shards: state, tags, has/NOT/State checks, refine, compact PNG report, evidence capture, verify vs ticket.",
   "permissions": [
     "scripting",
@@ -21,9 +21,18 @@
   },
   "action": {
     "default_title": "ScanTag",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   }
 }

@@ -117,11 +117,21 @@
     return body + suffix + ".png";
   }
 
+  // Compare dotted versions numerically: cmpVersion("4.10", "4.9") > 0; missing parts count as 0.
+  function cmpVersion(a, b) {
+    var x = String(a || "0").split("."), y = String(b || "0").split(".");
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0);
+      if (d) return d > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
   var api = {
     normTags: normTags, pass: pass, matchAll: matchAll, scopeAt: scopeAt, cur: cur,
     defaultOnlyMatch: defaultOnlyMatch, onlyMatch: onlyMatch, visible: visible, countPass: countPass,
     label: label, head: head, focusTags: focusTags, allTags: allTags, states: states,
-    reportFileName: reportFileName
+    reportFileName: reportFileName, cmpVersion: cmpVersion
   };
   root.__STMatch = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

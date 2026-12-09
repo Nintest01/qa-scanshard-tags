@@ -78,4 +78,11 @@ assert.strictEqual(M.defaultOnlyMatch("all", 0), true);
 assert.strictEqual(M.defaultOnlyMatch("all", 1), false);
 assert.strictEqual(M.defaultOnlyMatch("picked", 0), false);
 
+// version compare (update check)
+assert.strictEqual(M.cmpVersion("4.0", "4.1"), -1);
+assert.strictEqual(M.cmpVersion("4.10", "4.9"), 1);
+assert.strictEqual(M.cmpVersion("4.1", "4.1.0"), 0);
+assert.strictEqual(M.cmpVersion("4.1", "4.0.9"), 1);
+assert.strictEqual(M.cmpVersion("", "4.0"), -1);
+
 console.log("ok");

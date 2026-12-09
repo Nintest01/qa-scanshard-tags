@@ -38,3 +38,27 @@ Cách chạy: `chrome://extensions` → bật Developer mode → gỡ/tắt Scan
 
 ## Còn mở từ review
 F4 (Q13), F6 (Q11), F7 (bảng PNG tràn khi ≥9 check — hiếm), các nit F10–F14, N3 (gợi ý thư mục ở màn Start dùng nhãn env cũ, chỉ hiển thị).
+
+---
+
+# QA chu trình 2 — C2 (icon + báo bản mới, v4.1) + C1 (PNG gọn)
+
+## Phần Claude (đã chạy)
+| Kiểm tra | Kết quả |
+|---|---|
+| `node tests/match.test.js` (thêm cmpVersion) | PASS |
+| `node --check` background, ui, report, match | PASS |
+| `checkUpdate()` thật với GitHub (Node, chrome giả): local 4.1 vs main 4.0 → không báo; local 3.9 → badge NEW | PASS |
+| Popup giả lập: banner, Download (URL zip main), Download lỗi báo lỗi, Reload, Later ẩn 24h, giữ hướng dẫn sau khi đóng/mở, cùng version không hiện, dữ liệu >6h tự kiểm tra | PASS |
+| PNG giả lập: kiểu dev3 1000→549px, show tags 1000px, OPEN/MAINTENANCE viết hoa có màu | PASS |
+| Review độc lập: docs/reports/review-3.md — không blocker/major; F1–F3 đã sửa, F4–F6 nit để nguyên | — |
+
+## Phần người dùng (Chrome thật)
+| # | Bước | Kỳ vọng | Kết quả |
+|---|---|---|---|
+| U1 | `chrome://extensions` → Reload ScanTag | Icon cam mới trên thanh extension; popup ghi `ScanTag v4.1`; không có banner | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
+| U2 | Scan, tắt show tags, Save PNG | Ảnh không dư khoảng trắng phải; State OPEN xanh, CLOSED xám | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
+| U3 | Sửa tạm `"version": "3.9"` trong `ScantagExt/manifest.json` → Reload | Icon có chữ NEW; popup: `Update available: v4.0 (you have v3.9)` | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
+| U4 | Bấm Download | Tải `ScanTag-main.zip`; banner đổi sang hướng dẫn + Reload | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
+| U5 | Trả `"version": "4.1"` → bấm Reload trong popup | Banner và chữ NEW biến mất | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
+| U6 | Hồi quy nhanh: Scan + Capture 1 shard + Verify Preview | Như trước | PASS (người dùng xác nhận 2026-12-09, không kèm file) |

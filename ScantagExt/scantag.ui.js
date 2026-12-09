@@ -1,5 +1,5 @@
 /*
- * scantag.ui.js — popup UI (v4.0).
+ * scantag.ui.js — popup UI (v4.1).
  * Tab "Scan shard": Scope (all / specific shards) -> Scan (service worker) -> Result with
  * ✓/✗ checks, Refine steps, PNG report and evidence capture. Tab "Verify shards" is
  * driven by scantag.verifyui.js (unchanged).
@@ -17,6 +17,7 @@ window.ScanTag = (function () {
 
   function render(mount) {
     mount.innerHTML =
+      '<div id="st-update" class="st-upd hide"></div>' +
       '<div id="st-resume" class="st-resume" style="display:none"></div>' +
       '<div class="st-tabs"><button id="st-tab-search" class="st-tab on">Scan shard</button>' +
       '<button id="st-tab-verify" class="st-tab">Verify shards</button></div>' +
@@ -339,7 +340,7 @@ window.ScanTag = (function () {
         }
         var m = M.matchAll(s, checks);
         h += '<div class="st-tr' + (checks.length && !m ? " nomatch" : "") + '" style="grid-template-columns:' + cols + '"><b>' + esc(s.name) + "</b>" +
-          '<span><span class="st-st ' + esc(s.state) + '">' + esc(s.state || "—") + '</span></span><span class="c">' + s.tags.length + "</span>" +
+          '<span><span class="st-st ' + esc(String(s.state || "").toLowerCase()) + '">' + esc(s.state || "—") + '</span></span><span class="c">' + s.tags.length + "</span>" +
           checks.map(function (c) { var y = M.pass(s, c); return '<span class="c ' + (y ? "y" : "x") + '">' + (y ? "✓" : "✗") + "</span>"; }).join("") +
           (view.showTags ? '<span class="st-tags">' + tagChips(s, focus) + "</span>" : "") + "</div>";
       });
@@ -424,6 +425,42 @@ window.ScanTag = (function () {
       else if (act === "pickone") { ui.picks[+b.getAttribute("data-i")] = b.checked; renderResult(); }
     });
     results.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "st-cv") { e.preventDefault(); addCheck(); } });
+
+    // ---------- update banner (st_update is written by the service worker's checkUpdate) ----------
+    var UPDATE_ZIP = "https://github.com/Nintest01/qa-scanshard-tags/archive/refs/heads/main.zip";
+    var curVer = chrome.runtime.getManifest().version, upd = null, updBox = $("#st-update");
+    var hdr = document.querySelector(".hdr"); if (hdr) hdr.textContent = "ScanTag v" + curVer;
+    function renderUpdate() {
+      var newer = !!(upd && upd.latest && M.cmpVersion(upd.latest, curVer) > 0);
+      var snoozed = newer && upd.snoozeVer === upd.latest && Date.now() < (upd.snoozeUntil || 0);
+      var updDownloaded = newer && upd.downloadedVer === upd.latest; // kept in st_update across popup closes
+      var show = newer && (updDownloaded || !snoozed);
+      updBox.classList.toggle("hide", !show);
+      if (!show) return;
+      updBox.innerHTML = updDownloaded
+        ? '<div class="utitle">Downloaded ScanTag-main.zip</div>' +
+          "<div>1. Unzip it. 2. Copy its <code>ScantagExt</code> folder over your current <code>ScantagExt</code> folder. 3. Click Reload.</div>" +
+          '<div class="ubtns"><button class="st-btn st-primary st-sm" data-u="reload">Reload</button></div>'
+        : '<div class="utitle">Update available: v' + esc(upd.latest) + " (you have v" + esc(curVer) + ")</div>" +
+          '<div class="ubtns"><button class="st-btn st-primary st-sm" data-u="dl">Download</button><button class="st-btn st-sm" data-u="later">Later</button></div>';
+    }
+    updBox.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-u]"); if (!b) return;
+      var act = b.getAttribute("data-u");
+      if (act === "dl") {
+        chrome.downloads.download({ url: UPDATE_ZIP, filename: "ScanTag-main.zip", conflictAction: "uniquify", saveAs: false })
+          .then(function () { upd.downloadedVer = upd.latest; chrome.storage.local.set({ st_update: upd }); renderUpdate(); })
+          .catch(function (e) { setStatus("Download failed: " + ((e && e.message) || e), "err"); });
+      } else if (act === "later") {
+        upd.snoozeVer = upd.latest; upd.snoozeUntil = Date.now() + 24 * 3600 * 1000;
+        chrome.storage.local.set({ st_update: upd }); renderUpdate();
+      } else if (act === "reload") chrome.runtime.reload();
+    });
+    chrome.storage.local.get("st_update").then(function (o) {
+      upd = o && o.st_update; renderUpdate();
+      if (!upd || Date.now() - (upd.checkedAt || 0) > 6 * 3600 * 1000)
+        chrome.runtime.sendMessage({ type: "ST_CHECK_UPDATE" }).then(function (u) { if (u) { upd = u; renderUpdate(); } }).catch(function () {});
+    });
 
     // ---------- Verify tab ----------
     if (window.STVerifyUI) STVerifyUI.init({

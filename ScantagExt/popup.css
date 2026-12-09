@@ -138,3 +138,9 @@ body{margin:0;width:420px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,
 .st-caprow{display:flex;gap:6px;margin-top:6px;}
 @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important;}}
 #st-backres{display:block;margin-top:8px;}
+
+/* ---- update banner ---- */
+.st-upd{border:1px solid #f0b48f;background:#fff4ec;border-radius:8px;padding:9px 10px;margin-bottom:10px;font-size:12.5px;line-height:1.5;}
+.st-upd .utitle{font-weight:600;color:#b5451b;margin-bottom:2px;}
+.st-upd code{font-family:var(--mono);background:#fbe3d3;padding:0 4px;border-radius:3px;font-size:11.5px;}
+.st-upd .ubtns{display:flex;gap:6px;margin-top:6px;}

@@ -2,11 +2,11 @@
 project: "qa-scanshard-tags (ScanTag)"
 project_type: "khác"     # Chrome extension MV3 (công cụ QA nội bộ)
 phase: maintain
-status: completed
+status: in_progress
 gate: null
 blocked_reason: null
-cycle: 1
-change_ref: null
+cycle: 2
+change_ref: docs/changes/C2-icon-update-check.md
 fix_rounds: 0
 release_ref: null
 
@@ -33,6 +33,8 @@ approvals:
   - {gate: G2b, date: 2026-12-09, cycle: 1, artifact: docs/prompts/, sha256: 5befc23d9548963e636f9fe10bbd45cb644140d017c4ba3c9f78b719e5853559, scope: "code-T1..T5, qa-T6 khớp plan e82ecc07", status: valid}
   - {gate: G4, date: 2026-12-09, cycle: 1, artifact: docs/qa-report.md, sha256: 0080c921306e2e52b08cd31900ea2ae2dbed6cd12df34accf8525626c10d9005, scope: "ScanTag v4.0 (ScantagExt sha a96f27689b20fd69…) — commit + push lên GitHub", status: valid}
   - {gate: G5, date: 2026-12-09, cycle: 1, artifact: docs/reports/deploy-1.md, scope: "Hoàn tất chu trình ScanTag v4.0 (commit 20101a4, GitHub public main)", status: valid}
+  - {gate: G2, date: 2026-12-09, cycle: 2, artifact: docs/changes/C2-icon-update-check.md, sha256: 559a6743606159d4fce9bad588e75e6b496ace996ae069f40d7cfd3b31e6d614, scope: "C2 icon mới + báo bản mới (v4.1), gộp C1", status: valid}
+  - {gate: G4, date: 2026-12-09, cycle: 2, artifact: docs/qa-report.md, sha256: 58b6fadb1a9f50d50324028b4aab1ef79085068c09d62374daffb97f593ba7bb, scope: "ScanTag v4.1 — commit + push GitHub main (public)", status: valid}
 
 prompts_from_plan_sha256: e82ecc07d3e44b767ad3c166bc4bb73b160ee18ad921892bb1f2587aa8dc498c
 decisions:
@@ -54,6 +56,7 @@ decisions:
   - {date: 2026-12-09, text: "G2b duyệt", by: user}
   - {date: 2026-12-09, text: "G4 duyệt: tạo git và đẩy lên GitHub (v4.0)", by: user}
   - {date: 2026-12-09, text: "G5 duyệt: hoàn tất v4.0", by: user}
+  - {date: 2026-12-09, text: "C2 QA U1–U6 PASS, G4: push 4.1", by: user}
 open_questions: []
 artifacts:
   - {path: docs/analysis.md, phase: analyze}
@@ -70,7 +73,7 @@ artifacts:
   - {path: docs/qa-report.md, phase: qa}
   - {path: docs/reports/deploy-1.md, phase: deploy}
 context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md, docs/ui-spec.md, docs/plan.md]
-current_task: null
+current_task: "C2 Deploy: commit + push v4.1"
 next_task: "Maintain: chờ thay đổi mới (tồn đọng F7, N3, nit)"
 last_verification: {date: 2026-12-09, command: "demo C trong Browser pane: chạy T3–T6, thêm kiểm tra State, scan có tiến trình", result: "đúng như analysis bản 2; chưa xem trong Chrome của người dùng"}
 updated: 2026-12-09
@@ -79,10 +82,46 @@ updated: 2026-12-09
 ## Tóm tắt cho người đọc
 
 - **Giai đoạn / trạng thái hiện tại:** Maintain, chu trình v4.0 hoàn tất.
-- **Đang chờ:** không.
+- **Đang chờ:** người dùng chạy QA chu trình 2 (U1–U6).
 - **Hành động tiếp theo:** /vc kèm yêu cầu thay đổi mới (tồn đọng: F7, N3, nit).
 
 ## Nhật ký bàn giao
+
+### 2026-12-09 — Review 3 + sửa + QA C2 (phần Claude)
+1. Giai đoạn vừa làm: Review C2 (subagent), vòng sửa, QA tự động.
+2. Đầu vào và phiên bản artifact: review-3.md.
+3. Việc đã làm: sửa F1 (Download lỗi báo lỗi), F2 (lưu downloadedVer), F3 (manifest thiếu version = lỗi, ST_CHECK_UPDATE luôn trả lời). F4–F6 nit để nguyên.
+4. File đã tạo/sửa: scantag.ui.js, background.js, docs/qa-report.md.
+5. Lệnh đã chạy và kết quả thực tế: test ok; SW check thật ok; popup giả lập ok.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: U1–U6 trên Chrome thật; chưa commit/push.
+8. Trạng thái workflow sau khi kết thúc: QA chờ người dùng.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: chạy U1–U6 → G4 → push.
+
+### 2026-12-09 — Code C2 (icon + báo bản mới, v4.1)
+1. Giai đoạn vừa làm: Code chu trình 2 (G2 C2 valid).
+2. Đầu vào và phiên bản artifact: docs/changes/C2-icon-update-check.md 559a6743….
+3. Việc đã làm: icon mới (cam, tag + kính lúp) 16/32/48/128 vẽ bằng script Python; cmpVersion + test; checkUpdate trong SW (onInstalled/onStartup/alarm 6h, ST_CHECK_UPDATE, badge NEW); banner popup Download/Later/Reload + tiêu đề có version; manifest 4.1; README.
+4. File đã tạo/sửa: ScantagExt/{background.js, scantag.match.js, scantag.ui.js, popup.css, manifest.json, icons/*}, tests/match.test.js, README.md (+ C1: scantag.report.js).
+5. Lệnh đã chạy và kết quả thực tế: test ok; node --check ok; checkUpdate thật với GitHub (Node, chrome giả): local 4.1 vs main 4.0 → không báo; local 3.9 → badge NEW; popup giả lập: banner, Download (URL zip main), Reload, Later ẩn 24h, cùng version không hiện, dữ liệu cũ >6h tự gửi ST_CHECK_UPDATE.
+6. Quyết định/giả định mới: tải về là zip nhánh main; badge đỏ chữ NEW.
+7. Blockers, rủi ro, việc chưa làm: chưa chạy Chrome thật; user v4.0 phải cài tay 4.1.
+8. Trạng thái workflow sau khi kết thúc: review.
+9. Ai hành động tiếp: Claude (review subagent).
+10. Hành động kế tiếp hợp lệ: review-3 → QA (người dùng) → G4 → push.
+
+### 2026-12-09 — Maintain #1 (chỉnh nhỏ PNG)
+1. Giai đoạn vừa làm: Maintain, thay đổi nhỏ theo yêu cầu người dùng (ảnh dev3 dư khoảng trắng phải).
+2. Đầu vào và phiên bản artifact: commit 57dd748.
+3. Việc đã làm: canvas rộng theo nội dung (min 480, max 1000, lề phải = lề trái 56); bỏ cờ draw thừa; State so khớp không phân biệt hoa thường (màu badge OPEN/MAINTENANCE ở PNG và popup).
+4. File đã tạo/sửa: ScantagExt/scantag.report.js, ScantagExt/scantag.ui.js.
+5. Lệnh đã chạy và kết quả thực tế: node --check ok; test logic ok; render thử: kiểu dev3 1000→549px, specific 3 shard 549px, show tags 1000px; OPEN xanh, MAINTENANCE cam.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: chưa commit/push; chưa thử trên Chrome thật.
+8. Trạng thái workflow sau khi kết thúc: maintain.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt commit + push / thử trên Chrome.
 
 ### 2026-12-09 — G5
 1. Giai đoạn vừa làm: G5, đóng chu trình v4.0.
