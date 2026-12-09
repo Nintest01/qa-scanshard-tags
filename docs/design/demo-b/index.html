@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo B — Scan trước, lọc sau</title>
+<style>
+/* Khung trang demo + token lấy từ popup.css hiện tại (v3.7). */
+:root{
+  --ink:#1c2230; --muted:#5b6577; --line:#dfe3ea; --accent:#2f4a7a;
+  --ok:#0f8a4d; --okBg:#e7f6ee; --bad:#c0392b; --badBg:#fdece9; --warn:#b5451b; --warnBg:#fcefe8;
+  --head:#f0f2f5; --chip:#eef0f4; --page:#e9ecf1;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--page);font-size:14px}
+.top{background:#1c2230;color:#fff;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top b{font-size:15px}.top a{color:#a9c1ec}.top .sp{flex:1}
+.top label{font-size:12.5px;display:flex;gap:6px;align-items:center;cursor:pointer}
+.wrap{display:flex;gap:24px;padding:20px;align-items:flex-start;flex-wrap:wrap}
+.col h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.note{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;max-width:640px;margin-bottom:14px}
+.note p{margin:0 0 6px}.note ul{margin:4px 0 0;padding-left:18px}
+
+/* popup giả lập: đúng bề rộng 420px như popup thật */
+.popup{width:420px;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.15);overflow:hidden}
+.hdr{background:var(--accent);color:#fff;font-weight:600;padding:10px 14px;font-size:14px;display:flex;justify-content:space-between}
+.hdr small{font-weight:400;opacity:.8}
+.app{padding:12px 14px;min-height:360px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px;font-size:13px;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fld{margin-bottom:10px;display:flex;flex-direction:column;gap:4px}
+.fld>label{font-size:12px;color:var(--muted)}
+input[type=text],textarea,select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;font-family:var(--mono);width:100%;background:#fff;color:var(--ink)}
+select{font-family:var(--sans)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1}
+.muted{color:var(--muted)}.small{font-size:12px}
+.link{color:var(--accent);cursor:pointer;text-decoration:underline;background:none;border:0;padding:0;font-size:12px}
+.save{font-size:12px;color:var(--muted);font-family:var(--mono);margin:6px 0 10px;display:flex;justify-content:space-between;gap:8px}
+.bar{height:6px;background:#d8e6dd;border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .15s}
+.box{border:1px solid #cfe0d6;background:#eef7f1;border-radius:8px;padding:10px;font-size:12.5px;margin-bottom:10px}
+.box.err{border-color:#eabfa8;background:var(--warnBg);color:var(--warn)}
+.st{font-family:var(--mono);font-size:11px;border-radius:4px;padding:1px 6px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.st.open{background:var(--okBg);color:var(--ok)}.st.closed{background:#eceef2;color:#6b7383}.st.maintenance{background:var(--warnBg);color:var(--warn)}
+.tg{font-family:var(--mono);font-size:11px;background:var(--chip);border-radius:10px;padding:1px 7px;white-space:nowrap}
+.tg.ok{background:var(--okBg);color:var(--ok);outline:1px solid var(--ok)}
+.tg.bad{background:var(--badBg);color:var(--bad);text-decoration:line-through}
+.empty{text-align:center;padding:24px 10px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* báo cáo PNG mô phỏng: vẽ ở 1000px rồi thu nhỏ để xem */
+.paper{width:1000px;background:#fff;padding:32px 48px 24px;transform-origin:0 0;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.paperwrap{overflow:hidden}
+.rp-title{font-size:20px;font-weight:700;margin:0}
+.rp-meta{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:4px}
+.rp-cond{margin:14px 0 12px;font-size:14px}
+.rp-cond code{font-family:var(--mono);color:var(--accent);font-weight:700}
+.rp-foot{border-top:1px solid var(--line);margin-top:16px;padding-top:8px;font-size:11px;color:var(--muted);font-family:var(--mono)}
+</style>
+<style>
+.head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--accent);color:#fff}
+.sts{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.sts button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:2px 9px;font-size:12px;cursor:pointer;font-family:var(--mono)}
+.sts button.on{border-color:var(--accent);background:#f3f6fb;color:var(--accent);font-weight:700}
+.conds{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px;min-height:26px}
+.cond{display:inline-flex;align-items:center;gap:4px;border-radius:12px;padding:2px 4px 2px 9px;font-size:12px;font-family:var(--mono);background:var(--okBg);color:var(--ok);border:1px solid #bfe2cf}
+.cond.not{background:var(--badBg);color:var(--bad);border-color:#efc4bd}
+.cond button{border:0;background:none;cursor:pointer;color:inherit;font-size:13px;padding:0 3px}
+.add{border:1px dashed var(--accent);color:var(--accent);background:#fff;border-radius:12px;padding:2px 9px;font-size:12px;cursor:pointer}
+.pop{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;background:#fafbfc}
+.pop .types{display:flex;gap:4px;margin-bottom:6px}
+.pop .types button{flex:1;border:1px solid var(--line);background:#fff;border-radius:5px;padding:4px;font-size:11.5px;cursor:pointer}
+.pop .types button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.tbl{border:1px solid var(--line);border-radius:6px;max-height:260px;overflow:auto}
+.tr{display:grid;grid-template-columns:62px 92px 1fr;gap:6px;padding:5px 8px;border-bottom:1px solid var(--line);font-size:12.5px;align-items:start}
+.tr.two{grid-template-columns:62px 1fr}
+.tr:last-child{border-bottom:0}
+.tr.h{background:var(--head);font-size:11px;color:var(--muted);font-weight:700;position:sticky;top:0}
+.tr b{font-family:var(--mono)}
+.tr .tags{display:flex;flex-wrap:wrap;gap:3px}
+.foot{display:flex;gap:8px;margin-top:10px}.foot .btn{flex:1}
+.big{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 0 10px;text-align:center}
+.big .btn{width:100%;padding:12px;font-size:14px}
+/* báo cáo B: nhóm theo State, dạng dòng chữ */
+.grp{margin-top:14px}
+.grp h4{margin:0 0 4px;font-size:13px;display:flex;gap:8px;align-items:center;border-bottom:2px solid var(--line);padding-bottom:4px}
+.ln{display:flex;gap:14px;padding:4px 0;border-bottom:1px dotted var(--line);font-size:13px}
+.ln b{font-family:var(--mono);width:80px;flex:none}
+.ln span{font-family:var(--mono);color:#444}
+.ln em{font-style:normal;color:var(--ok);font-weight:700}
+.cols4{columns:4;column-gap:24px;font-family:var(--mono);font-size:13px}
+.cols4 div{padding:3px 0}
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Demo B — "Scan trước, lọc sau"</b>
+  <a href="../demo-a/index.html">← Xem Demo A</a>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="simErr"> Giả lập lỗi "chưa đăng nhập"</label>
+</div>
+<div class="wrap">
+  <div class="col">
+    <h3>Popup extension (420px)</h3>
+    <div class="popup">
+      <div class="hdr">ScanTag <small>v4 · demo</small></div>
+      <div class="app" id="app"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="note">
+      <p><b>Hướng này là gì:</b> không bắt chọn chức năng. Bấm Scan một lần, sau đó mọi thứ là công tắc trên kết quả.</p>
+      <ul>
+        <li>① = cột <b>Chỉ State</b>; ② = cột <b>State + Tag</b>; ③ = thêm điều kiện tag. Lọc lần 2, 3… = thêm điều kiện nữa.</li>
+        <li>State là <b>các nút đếm</b> (open 10 · closed 2…) bấm để lọc, không cần gõ.</li>
+        <li>Điều kiện là <b>chip có dấu ×</b>: bỏ bất kỳ điều kiện nào, không chỉ điều kiện cuối.</li>
+        <li>Báo cáo PNG <b>nhóm theo State</b>, mỗi shard một dòng chữ, tag khớp in đậm xanh — gọn hơn bảng khi nhiều shard.</li>
+        <li>Hợp khi: hay thử nhiều tổ hợp điều kiện liên tục trên cùng một lần scan.</li>
+      </ul>
+      <p class="muted small" style="margin-top:6px">Dữ liệu giả (14 shard). Giá trị State thật chưa biết. Tab Verify giữ nguyên, không demo.</p>
+    </div>
+    <h3>Báo cáo PNG (mô phỏng, thu nhỏ) — <span id="fname" style="text-transform:none;font-family:var(--mono)"></span></h3>
+    <div class="paperwrap" id="pw"><div class="paper" id="paper"></div></div>
+  </div>
+</div>
+
+<script>
+/* Dữ liệu GIẢ cho demo (không phải dữ liệu env thật). Giá trị State thật chưa biết. */
+window.DEMO = (function () {
+  var shards = [
+    { name: "kvk001", state: "open",        tags: ["titans", "bp-global", "season-3"] },
+    { name: "kvk002", state: "open",        tags: ["titans", "slb-mapv4", "bp-global"] },
+    { name: "kvk003", state: "open",        tags: ["pre-titans", "season-3"] },
+    { name: "kvk004", state: "closed",      tags: ["titans"] },
+    { name: "kvk005", state: "open",        tags: ["titans", "bp-global", "event-halloween", "season-3", "slb-mapv4"] },
+    { name: "kvk006", state: "maintenance", tags: [] },
+    { name: "kvk007", state: "open",        tags: ["pre-titans", "bp-global"] },
+    { name: "kvk008", state: "open",        tags: ["titans", "season-3"] },
+    { name: "kvk009", state: "closed",      tags: ["titans", "slb-mapv4"] },
+    { name: "kvk010", state: "open",        tags: ["titans", "bp-global", "titans-test"] },
+    { name: "kvk011", state: "open",        tags: ["season-3"] },
+    { name: "kvk012", state: "maintenance", tags: ["titans", "bp-global"] },
+    { name: "kvk013", state: "open",        tags: ["titans", "bp-global", "slb-mapv4", "season-3"] },
+    { name: "kvk014", state: "open",        tags: ["pre-titans"] }
+  ];
+
+  function norm(raw) {
+    var out = [];
+    String(raw || "").split(/[\n,]+/).forEach(function (t) { t = t.trim(); if (t && out.indexOf(t) < 0) out.push(t); });
+    return out;
+  }
+  // cond: {type:"all"|"any"|"not", tags:[]} | {type:"state", values:[]}
+  function test(s, c) {
+    if (c.type === "state") return c.values.indexOf(s.state) >= 0;
+    var has = function (t) { return s.tags.indexOf(t) >= 0; };
+    if (c.type === "all") return c.tags.every(has);
+    if (c.type === "any") return c.tags.some(has);
+    if (c.type === "not") return !c.tags.some(has);
+    return true;
+  }
+  function apply(list, conds) { return list.filter(function (s) { return conds.every(function (c) { return test(s, c); }); }); }
+  function label(c) {
+    if (c.type === "state") return "State = " + c.values.join(" / ");
+    if (c.type === "not") return "KHÔNG " + c.tags.join(", ");
+    return c.tags.join(c.type === "any" ? " OR " : " AND ");
+  }
+  function states(list) {
+    var m = {}; list.forEach(function (s) { m[s.state] = (m[s.state] || 0) + 1; });
+    return Object.keys(m).map(function (k) { return { state: k, n: m[k] }; });
+  }
+  function focusTags(conds) { // tag cần tô trong báo cáo / evidence
+    var ok = [], bad = [];
+    conds.forEach(function (c) { if (c.type === "all" || c.type === "any") ok = ok.concat(c.tags); if (c.type === "not") bad = bad.concat(c.tags); });
+    return { ok: ok, bad: bad };
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fileName(env, conds) {
+    var tags = []; conds.forEach(function (c) { if (c.tags) tags = tags.concat(c.tags); });
+    return env + "_" + (tags.length ? tags.join("+") : "tags") + ".png";
+  }
+  return { env: "design4", date: "2026-12-09", shards: shards, norm: norm, apply: apply, label: label, states: states, focusTags: focusTags, esc: esc, fileName: fileName };
+})();
+</script>
+<script>
+var D = DEMO, $ = function (s) { return document.querySelector(s); };
+var S = { screen: "start", prog: 0, cols: "tags", stateSel: [], conds: [], adding: false, addType: "all", showEv: false };
+
+function allConds() { return S.conds.concat(S.stateSel.length ? [{ type: "state", values: S.stateSel }] : []); }
+function result() { return D.apply(D.shards, allConds()); }
+
+function render() {
+  var h = '<div class="tabs"><button class="tab on">Scan shard</button><button class="tab" title="Giữ nguyên như v3.7">Verify shards</button></div>';
+  if (S.screen === "start") h += '<div class="fld"><label>Env link <span class="muted">(trống = tab hiện tại)</span></label><input type="text" value="https://admin-remix-design4.develop-us-east-2.km…/admin"></div><div class="big"><button class="btn pri" onclick="scan()">Scan tất cả shard</button><span class="muted small">Đọc State + toàn bộ tag của mọi shard, một lần.<br>Lọc sau khi scan xong.</span></div><div class="save"><span>Lưu: Downloads/ScanTag/design4</span><button class="link">Chọn thư mục…</button></div>';
+  else if (S.screen === "scanning") h += '<div class="box"><b>Đang scan (chạy nền)…</b><div>' + S.prog + "/14 · kvk0" + String(S.prog).padStart(2, "0") + '</div><div class="bar"><i style="width:' + (S.prog / 14 * 100) + '%"></i></div></div>';
+  else if (S.screen === "error") h += '<div class="box err"><b>Scan lỗi</b><div>Chưa đăng nhập — mở env, đăng nhập rồi bấm Scan lại.</div></div><button class="btn" onclick="S.screen=\'start\';render()">‹ Quay lại</button>';
+  else h += resultHtml();
+  $("#app").innerHTML = h;
+  renderReport();
+}
+
+function resultHtml() {
+  var base = D.apply(D.shards, S.conds), r = result(), fx = D.focusTags(S.conds), two = S.cols === "state";
+  var h = '<div class="head"><span>design4 · 14 shard · scan 10:42</span><button class="link" onclick="S.screen=\'start\';render()">Scan lại</button></div>';
+  h += '<div class="row" style="justify-content:space-between"><span class="small muted">Cột</span><span class="seg"><button class="' + (two ? "on" : "") + '" onclick="S.cols=\'state\';render()">Chỉ State</button><button class="' + (two ? "" : "on") + '" onclick="S.cols=\'tags\';render()">State + Tag</button></span></div>';
+  h += '<div class="sts">' + D.states(base).map(function (x) { var on = S.stateSel.indexOf(x.state) >= 0; return '<button class="' + (on ? "on" : "") + '" onclick="tog(\'' + x.state + '\')">' + x.state + " " + x.n + "</button>"; }).join("") + "</div>";
+  h += '<div class="conds">' + S.conds.map(function (c, i) { return '<span class="cond' + (c.type === "not" ? " not" : "") + '">' + D.esc(D.label(c)) + '<button title="Bỏ điều kiện" onclick="S.conds.splice(' + i + ',1);render()">×</button></span>'; }).join("") +
+    (S.adding ? "" : '<button class="add" onclick="S.adding=true;render()">+ Điều kiện tag</button>') + "</div>";
+  if (S.adding) {
+    var tb = function (v, t) { return '<button class="' + (S.addType === v ? "on" : "") + '" onclick="S.addType=\'' + v + '\';render()">' + t + "</button>"; };
+    h += '<div class="pop"><div class="types">' + tb("all", "Có tất cả") + tb("any", "Có 1 trong") + tb("not", "KHÔNG có") + '</div><div class="row"><input type="text" id="cv" class="grow" placeholder="titans, bp-global" onkeydown="if(event.key===\'Enter\')addCond()"><button class="btn pri" onclick="addCond()">Thêm</button><button class="btn" onclick="S.adding=false;render()">Huỷ</button></div></div>';
+  }
+  h += '<div class="small" style="margin-bottom:6px"><b>' + r.length + "</b>/14 shard khớp</div>";
+  if (!r.length) h += '<div class="tbl"><div class="empty">Không shard nào khớp.<br>Bỏ bớt điều kiện (bấm × trên chip).</div></div>';
+  else h += '<div class="tbl"><div class="tr h' + (two ? " two" : "") + '"><span>Shard</span><span>State</span>' + (two ? "" : "<span>Tag</span>") + "</div>" + r.map(function (s) {
+    return '<div class="tr' + (two ? " two" : "") + '"><b>' + s.name + '</b><span><span class="st ' + s.state + '">' + s.state + "</span></span>" +
+      (two ? "" : '<span class="tags">' + (s.tags.length ? s.tags.map(function (t) { return '<span class="tg' + (fx.ok.indexOf(t) >= 0 ? " ok" : "") + '">' + D.esc(t) + "</span>"; }).join("") : '<span class="muted small">—</span>') + "</span>") + "</div>";
+  }).join("") + "</div>";
+  h += '<div class="foot"><button class="btn">Lưu PNG</button><button class="btn pri" ' + (r.length ? "" : "disabled") + ' onclick="S.showEv=!S.showEv;render()">Chụp evidence ' + r.length + " shard</button></div>";
+  if (S.showEv && r.length) h += '<div class="box" style="margin-top:8px">Sẽ chụp <b>' + r.length + "</b> shard đang hiện → Downloads/ScanTag/design4. <div class=\"row\" style=\"margin-top:6px\"><button class=\"btn pri sm\">Bắt đầu</button><button class=\"btn sm\">Chọn từng shard…</button></div></div>";
+  return h;
+}
+function tog(s) { var i = S.stateSel.indexOf(s); if (i >= 0) S.stateSel.splice(i, 1); else S.stateSel.push(s); render(); }
+function addCond() { var v = D.norm($("#cv").value); if (!v.length) { $("#cv").focus(); return; } S.conds.push({ type: S.addType, tags: v }); S.adding = false; render(); }
+function scan() {
+  S.screen = "scanning"; S.prog = 0; render();
+  var iv = setInterval(function () {
+    S.prog++;
+    if ($("#simErr").checked && S.prog === 1) { clearInterval(iv); S.screen = "error"; render(); return; }
+    if (S.prog >= 14) { clearInterval(iv); S.screen = "result"; }
+    render();
+  }, 90);
+}
+
+function renderReport() {
+  var all = allConds(), r = result(), fx = D.focusTags(all), two = S.cols === "state";
+  var cond = all.length ? all.map(function (c) { return D.label(c); }).join("  AND  ") : "Tất cả shard";
+  var h = '<p class="rp-title">Shard Tag Report · ' + D.env + '</p><div class="rp-meta">' + D.date + " · " + r.length + "/14 shard · EXACT · ScanTag</div>";
+  h += '<div class="rp-cond">Điều kiện: <code>' + D.esc(cond) + "</code></div>";
+  if (!r.length) h += '<div class="muted">Không shard nào khớp.</div>';
+  D.states(r).forEach(function (g) {
+    var rows = r.filter(function (s) { return s.state === g.state; });
+    h += '<div class="grp"><h4><span class="st ' + g.state + '">' + g.state + "</span> " + g.n + " shard</h4>";
+    if (two) h += '<div class="cols4">' + rows.map(function (s) { return "<div>" + s.name + "</div>"; }).join("") + "</div>";
+    else h += rows.map(function (s) { return '<div class="ln"><b>' + s.name + "</b><span>" + (s.tags.length ? s.tags.map(function (t) { return fx.ok.indexOf(t) >= 0 ? "<em>" + D.esc(t) + "</em>" : D.esc(t); }).join(" · ") : "—") + "</span></div>"; }).join("");
+    h += "</div>";
+  });
+  if (fx.bad.length) h += '<div class="small muted" style="margin-top:10px">Đã loại shard có: ' + fx.bad.map(function (t) { return '<span class="tg bad">' + D.esc(t) + "</span>"; }).join(" ") + "</div>";
+  h += '<div class="rp-foot">/admin → /admin/shards/&lt;name&gt; · chỉ in shard khớp · xanh đậm = tag trong điều kiện</div>';
+  $("#paper").innerHTML = S.screen === "result" ? h : '<p class="muted">Báo cáo hiện sau khi scan xong.</p>';
+  $("#fname").textContent = D.fileName(D.env, all);
+  fit();
+}
+function fit() {
+  var w = Math.min(640, window.innerWidth - 40), p = $("#paper"), k = w / 1000;
+  p.style.transform = "scale(" + k + ")"; $("#pw").style.width = w + "px"; $("#pw").style.height = p.offsetHeight * k + "px";
+}
+window.addEventListener("resize", fit);
+render();
+</script>
+</body>
+</html>

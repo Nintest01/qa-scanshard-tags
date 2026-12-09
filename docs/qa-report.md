@@ -1,0 +1,40 @@
+# Báo cáo QA — ScanTag v4.0 (T6)
+
+Ngày: 2026-12-09 · Bản: working tree (gốc 4a3b002 = v3.7) · Review: docs/reports/review-1.md, review-2.md
+
+## Phần Claude (đã chạy)
+| Kiểm tra | Lệnh | Kết quả |
+|---|---|---|
+| Test logic | `node tests/match.test.js` | PASS (`ok`) |
+| Cú pháp | `node --check` background, ui, report, match | PASS (background ok scantag.ui ok scantag.report ok scantag.match ok ) |
+| Phạm vi file | `git diff --stat 4a3b002 -- ScantagExt/` | PASS —  6 files changed, 588 insertions(+), 393 deletions(-): background.js, manifest.json, popup.css, scantag.match.js, scantag.report.js, scantag.ui.js; file "không đụng" không đổi |
+| Không tiếng Việt | regex `[À-ỹđĐ]` trên ScantagExt/*.js,css,html,json | PASS (0) |
+| Popup + PNG trên trang giả lập (chrome API giả, không phải Chrome thật) | browser pane | PASS: add check / refine / State / NOT, Save PNG tên `design4_titans+bp-global+slb-mapv4.png`, Capture gửi `hl {ok,bad}`, Specific rỗng báo lỗi, khoá Scan khi đang chạy, Back to result, lý do đọc lỗi |
+
+## Phần người dùng (Chrome thật, env thật)
+Cách chạy: `chrome://extensions` → bật Developer mode → gỡ/tắt ScanTag v3.7 → Load unpacked → chọn thư mục `ScantagExt/`. Đăng nhập env.
+
+| # | Bước | Kỳ vọng | Kết quả | Ghi chú / bằng chứng |
+|---|---|---|---|---|
+| Q1 | All shards → Scan | Đủ shard, State đúng; so số với /admin (có phân trang không?) | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q2 | Specific: 2 tên đúng + 1 tên sai | 3 hàng, hàng sai `not found in env`, cột Tags đúng | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q3 | Specific + Has all tags một tag | ✓/✗ đúng, X/N shards, shard ✗ vẫn hiện | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q4 | All + check → Refine within N › → check khác | Crumbs đúng, N shard có cột ✓/✗ | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q5 | Does NOT have tag, State is | Đúng; dropdown State có giá trị thật | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q6 | Đóng popup, mở lại | Còn Result, bậc, tick | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q7 | Save PNG (Downloads, rồi Pick folder) ở Q2, Q4 | Đúng tên, khớp popup, không chồng chữ | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q8 | Capture evidence (All, Specific, Pick shards…) | Ảnh đúng shard, tag check viền xanh, tag NOT viền đỏ | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q9 | Đăng xuất rồi Scan | `Scan failed` + `Not logged in…` | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q10 | Tab Verify: Preview + Run verify | Như v3.7 | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q11 | Env lớn nhất: All + show tags → Save PNG | Ảnh lưu được (ghi số shard, kích thước) — F6 | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q12 | Không còn tiếng Việt ở popup, PNG | — | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+| Q13 | Rescan/Clear khi đang Capture hoặc Verify | Không đè trạng thái lần đang chạy — F4 | PASS | Người dùng chạy tay, Chrome thật, env thật; xác nhận "pass hết" (2026-12-09), không kèm file |
+
+## Tổng kết
+- 13/13 mục người dùng: PASS (bằng chứng: xác nhận của người dùng, không có ảnh/file đính kèm). Phần Claude: PASS.
+- Không còn finding blocker/major (review-2).
+- Bản ứng viên: ScanTag v4.0, thư mục `ScantagExt/`, sha256 cây file `a96f27689b20fd691b337eaf2f2009abc6a9e0c63345c94a39db6827f7ecfe48` (chưa commit; gốc 4a3b002).
+- Giới hạn: Claude không tự chạy trên Chrome thật; số liệu Q1 (phân trang) và Q11 (kích thước PNG) không được ghi lại.
+
+## Còn mở từ review
+F4 (Q13), F6 (Q11), F7 (bảng PNG tràn khi ≥9 check — hiếm), các nit F10–F14, N3 (gợi ý thư mục ở màn Start dùng nhãn env cũ, chỉ hiển thị).

@@ -1,169 +1,185 @@
 /*
- * report-canvas.js — draws the Shard Tag Scan Report onto a canvas (PNG export).
- * AND/ANY aware: headline = shards matching ALL (or ANY) queried tags; the matrix
- * shows each tag's presence plus a MATCH column, qualifying rows highlighted.
+ * scantag.report.js — draws the Shard Tag Report (PNG) onto a canvas.
+ * renderReportCanvas({ scan, view }) prints exactly the shards visible in the popup:
+ * Shard | State | Tags | one ✓/✗ column per check | Shard Tags (when view.showTags).
+ * Depends on globalThis.__STMatch (scantag.match.js).
  */
 (function (root) {
   "use strict";
 
   var C = {
     ink: "#1c2230", muted: "#5b6577", line: "#dfe3ea", accent: "#2f4a7a",
-    present: "#0f8a4d", presentBg: "#e7f6ee", absent: "#9aa3b2",
-    warn: "#b5451b", warnBg: "#fcefe8", headBg: "#f0f2f5", matchBg: "#eef7f1"
+    ok: "#0f8a4d", okBg: "#e7f6ee", bad: "#c0392b", badBg: "#fdece9", warn: "#b5451b", warnBg: "#fcefe8",
+    head: "#f0f2f5", chip: "#eef0f4", missBg: "#fafafa", greyBg: "#eceef2", grey: "#6b7383"
   };
   var SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   var MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
   var W = 1000, L = 56, R = W - 56, SCALE = 2;
+  var CHIP_H = 20, CHIP_PAD = 8, CHIP_GAP = 5, CHIP_LINE = 25, CELL_PAD = 10, MIN_ROW = 32;
 
   function fmtDate() {
     var d = new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
-  function roundRect(ctx, x, y, w, h, r) {
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
-    ctx.beginPath(); ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
-  function txt(ctx, x, y, s, font, size, color, weight) {
-    ctx.font = (weight || "normal") + " " + size + "px " + font;
-    ctx.fillStyle = color; ctx.textBaseline = "top"; ctx.fillText(s, x, y);
+  function font(ctx, f, size, weight) { ctx.font = (weight || "normal") + " " + size + "px " + f; }
+  function txt(ctx, x, y, s, f, size, color, weight, align) {
+    font(ctx, f, size, weight); ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = align || "left";
+    ctx.fillText(String(s), x, y); ctx.textAlign = "left";
+  }
+  // shorten to maxW with an ellipsis (font must already be set)
+  function fit(ctx, s, maxW) {
+    s = String(s);
+    if (ctx.measureText(s).width <= maxW) return s;
+    while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
+    return s + "…";
+  }
+  function stateColors(st) {
+    if (st === "open") return [C.ok, C.okBg];
+    if (st === "maintenance") return [C.warn, C.warnBg];
+    return [C.grey, C.greyBg];
+  }
+  // chip positions inside a cell of width w: [{t, x, line, w}], lines
+  function layoutChips(ctx, tags, w) {
+    font(ctx, MONO, 12);
+    var x = 0, line = 0, out = [];
+    tags.forEach(function (t) {
+      var cw = Math.min(ctx.measureText(t).width + CHIP_PAD * 2, w);
+      if (x > 0 && x + cw > w) { x = 0; line++; }
+      out.push({ t: t, x: x, line: line, w: cw });
+      x += cw + CHIP_GAP;
+    });
+    return { chips: out, lines: tags.length ? line + 1 : 1 };
   }
 
-  function run(ctx, data, draw) {
-    var tags = data.queriedTags;
-    var mode = data.matchMode === "any" ? "any" : "all";
-    var joiner = mode === "all" ? " AND " : " OR ";
-    var modeLabel = data.modeLabel || (mode === "all" ? "ALL (AND)" : "ANY (OR)");
-    var filterLabel = data.filterLabel || tags.join(joiner);
+  function pass(ctx, data, draw) {
+    var M = root.__STMatch, scan = data.scan, view = data.view;
+    var lv = M.cur(view), scope = M.scopeAt(scan.shards, view.levels, lv), checks = view.levels[lv].checks;
+    var list = M.visible(scan, view), focus = M.focusTags(view.levels), only = M.onlyMatch(scan, view);
     var y = 40;
 
-    if (draw) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, 6000); }
-
-    if (draw) txt(ctx, L, y, "Shard Tag Scan Report", SANS, 24, C.ink, "bold");
-    y += 34;
-    if (draw) txt(ctx, L, y, "Kingdom Marker \u00b7 Admin \u2014 shard tag presence check", SANS, 12.5, C.muted);
-    y += 22;
-    if (draw) { ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); }
-    y += 20;
-
-    var cols = [L, L + 315, L + 630];
-    function meta(cx, yy, k, v) { if (!draw) return; txt(ctx, cx, yy, k, SANS, 11, C.muted); txt(ctx, cx, yy + 16, v, MONO, 13, C.ink); }
-    meta(cols[0], y, "ENVIRONMENT", data.env || "\u2014");
-    meta(cols[1], y, "SHARDS TOTAL", String(data.total));
-    meta(cols[2], y, "MATCH RULE", "EXACT");
-    y += 52;
-    meta(cols[0], y, "QUERIED TAGS", tags.join(", "));
-    meta(cols[1], y, "MATCH MODE", modeLabel);
-    meta(cols[2], y, "GENERATED", fmtDate());
-    y += 54;
-    if (draw) { ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); }
-    y += 26;
-
-    var matched = data.matchedShards || [];
-    if (draw) {
-      txt(ctx, L, y, "Result \u2014 shards with ", SANS, 15, C.ink, "bold");
-      ctx.font = "bold 15px " + SANS;
-      var pfx = ctx.measureText("Result \u2014 shards with ").width;
-      txt(ctx, L + pfx, y, filterLabel, MONO, 14, C.accent, "bold");
-      ctx.font = "bold 14px " + MONO;
-      var tw = ctx.measureText(filterLabel).width;
-      txt(ctx, L + pfx + tw + 12, y, "(" + matched.length + ")", MONO, 13, C.muted);
-    }
+    if (draw) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, 100000); }
+    if (draw) txt(ctx, L, y + 11, "Shard Tag Report · " + (scan.env || "env"), SANS, 22, C.ink, "bold");
     y += 30;
-    var x = L, chH = 26, padX = 13, gap = 9, lineH = 36;
-    ctx.font = "12px " + MONO;
-    if (!matched.length) {
-      if (draw) txt(ctx, L, y, "none", SANS, 12.5, C.muted);
+    if (draw) txt(ctx, L, y + 8, fmtDate() + " · " + (scan.scopeType === "picked" ? scan.shards.length + " specific shards" : "all shards (" + scan.shards.length + ")") + " · EXACT · ScanTag", MONO, 12.5, C.muted);
+    y += 30;
+
+    if (lv > 0) {
+      var prev = [];
+      for (var i = 0; i < lv; i++) prev = prev.concat(view.levels[i].checks);
+      if (draw) {
+        font(ctx, SANS, 14); var pre = "Scope: shards that ", pw = ctx.measureText(pre).width;
+        txt(ctx, L, y + 9, pre, SANS, 14, C.ink);
+        font(ctx, MONO, 13.5, "bold");
+        var lab = fit(ctx, prev.map(M.label).join(" and "), R - L - pw - 60);
+        txt(ctx, L + pw, y + 9, lab, MONO, 13.5, C.accent, "bold");
+        font(ctx, MONO, 13.5, "bold");
+        txt(ctx, L + pw + ctx.measureText(lab).width + 8, y + 9, "(" + scope.length + ")", MONO, 13, C.muted);
+      }
+      y += 24;
+    }
+    if (checks.length) {
+      if (draw) txt(ctx, L, y + 9, "Checks:", SANS, 14, C.ink);
       y += 22;
-    } else {
-      matched.forEach(function (name) {
-        var w = ctx.measureText(name).width + padX * 2;
-        if (x + w > R) { x = L; y += lineH; }
+      checks.forEach(function (c) {
         if (draw) {
-          ctx.fillStyle = C.presentBg; ctx.strokeStyle = C.present; ctx.lineWidth = 1.1;
-          roundRect(ctx, x, y, w, chH, 13); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = C.present; ctx.textBaseline = "middle"; ctx.textAlign = "center"; ctx.font = "12px " + MONO;
-          ctx.fillText(name, x + w / 2, y + chH / 2 + 1);
-          ctx.textAlign = "left"; ctx.textBaseline = "top";
+          font(ctx, MONO, 13);
+          var s = fit(ctx, "• " + M.label(c), R - L - 160);
+          txt(ctx, L + 8, y + 9, s, MONO, 13, C.ink);
+          font(ctx, MONO, 13); var sw = ctx.measureText(s).width;
+          txt(ctx, L + 8 + sw, y + 9, ": " + M.countPass(scope, c) + "/" + scope.length + " shards", MONO, 13, C.ink, "bold");
         }
-        x += w + gap;
+        y += 20;
       });
-      y += chH + 8;
+      if (only) { if (draw) txt(ctx, L + 8, y + 9, "Matching shards only (" + list.length + ").", MONO, 12.5, C.muted); y += 20; }
     }
-    y += 22;
+    y += 12;
 
-    if (draw) txt(ctx, L, y, "Match matrix \u2014 " + (data.scopeNote ? data.total + " shard(s) \u00b7 " + data.scopeNote : "all " + data.total + " shards"), SANS, 15, C.ink, "bold");
-    y += 24;
-    var matchW = 86;
-    var cShard = L, cState = L + 175, cTag0 = L + 340;
-    var avail = (R - matchW) - cTag0;
-    var tagColW = Math.min(140, avail / Math.max(1, tags.length));
-    var cMatch = R - matchW;
-    var rowH = 32;
+    // ---- table columns ----
+    var cShard = 110, cState = 110, cTags = 56, n = checks.length;
+    var fixed = cShard + cState + cTags, rest = R - L - fixed;
+    var cCheck = n ? Math.max(56, Math.min(view.showTags ? 100 : 140, Math.floor((view.showTags ? rest - 300 : rest) / n))) : 0;
+    var cAll = view.showTags ? Math.max(200, rest - n * cCheck) : 0;
+    var tableW = fixed + n * cCheck + cAll;
+    var xState = L + cShard, xTags = xState + cState, xCheck0 = xTags + cTags, xAll = xCheck0 + n * cCheck;
 
+    // header
+    var hh = 30;
     if (draw) {
-      ctx.fillStyle = C.headBg; ctx.fillRect(L, y, R - L, rowH);
-      ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(L, y, R - L, rowH);
-      txt(ctx, cShard + 12, y + 9, "Shard", SANS, 11.5, C.muted, "bold");
-      txt(ctx, cState + 12, y + 9, "State", SANS, 11.5, C.muted, "bold");
-      ctx.textAlign = "center";
-      tags.forEach(function (t, i) { ctx.font = "bold 11.5px " + MONO; ctx.fillStyle = C.muted; ctx.fillText(t, cTag0 + tagColW * i + tagColW / 2, y + 9); });
-      ctx.font = "bold 11.5px " + SANS; ctx.fillStyle = C.accent; ctx.fillText("MATCH", cMatch + matchW / 2, y + 9);
-      ctx.textAlign = "left";
+      ctx.fillStyle = C.head; ctx.fillRect(L, y, tableW, hh);
+      ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(L, y, tableW, hh);
+      txt(ctx, L + CELL_PAD, y + hh / 2, "Shard", SANS, 11.5, C.muted, "bold");
+      txt(ctx, xState + CELL_PAD, y + hh / 2, "State", SANS, 11.5, C.muted, "bold");
+      txt(ctx, xTags + cTags / 2, y + hh / 2, "Tags", SANS, 11.5, C.muted, "bold", "center");
+      checks.forEach(function (c, k) {
+        font(ctx, MONO, 11.5, "bold");
+        txt(ctx, xCheck0 + cCheck * k + cCheck / 2, y + hh / 2, fit(ctx, M.head(c), cCheck - 8), MONO, 11.5, C.muted, "bold", "center");
+      });
+      if (view.showTags) txt(ctx, xAll + CELL_PAD, y + hh / 2, "Shard Tags", SANS, 11.5, C.muted, "bold");
     }
-    y += rowH;
+    y += hh;
 
-    data.matrix.forEach(function (rw) {
+    list.forEach(function (s) {
+      var lay = (view.showTags && s.found) ? layoutChips(ctx, s.tags, cAll - CELL_PAD * 2) : null;
+      var rh = Math.max(MIN_ROW, lay ? CELL_PAD * 2 + lay.lines * CHIP_LINE - (CHIP_LINE - CHIP_H) : 0);
       if (draw) {
-        ctx.fillStyle = rw.match ? C.matchBg : "#ffffff";
-        ctx.fillRect(L, y, R - L, rowH);
-        tags.forEach(function (t, i) { if (rw.holds[t]) { ctx.fillStyle = C.presentBg; ctx.fillRect(cTag0 + tagColW * i, y, tagColW, rowH); } });
-        ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(L, y, R - L, rowH);
-        txt(ctx, cShard + 12, y + 9, rw.shard, MONO, 12.5, C.ink, "bold");
-        txt(ctx, cState + 12, y + 10, rw.state, MONO, 11, C.muted);
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        tags.forEach(function (t, i) {
-          var has = rw.holds[t]; ctx.font = "bold 13px " + MONO; ctx.fillStyle = has ? C.present : C.absent;
-          ctx.fillText(has ? "\u2713" : "\u2013", cTag0 + tagColW * i + tagColW / 2, y + rowH / 2 + 1);
-        });
-        ctx.font = "bold 13px " + MONO; ctx.fillStyle = rw.match ? C.present : C.absent;
-        ctx.fillText(rw.match ? "\u2713" : "\u2013", cMatch + matchW / 2, y + rowH / 2 + 1);
-        ctx.textAlign = "left"; ctx.textBaseline = "top";
+        var mid = y + Math.min(rh, MIN_ROW) / 2 + (rh > MIN_ROW ? (CELL_PAD + CHIP_H / 2) - MIN_ROW / 2 : 0);
+        ctx.fillStyle = s.found ? "#ffffff" : C.missBg; ctx.fillRect(L, y, tableW, rh);
+        ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(L, y, tableW, rh);
+        font(ctx, MONO, 12.5, "bold");
+        txt(ctx, L + CELL_PAD, mid, fit(ctx, s.name, cShard - CELL_PAD * 2), MONO, 12.5, s.found ? C.ink : C.muted, "bold");
+        if (!s.found) {
+          font(ctx, SANS, 12);
+          txt(ctx, xState + CELL_PAD, mid, fit(ctx, s.reason && s.reason !== "HTTP 404" ? "could not read (" + s.reason + ")" : "not found in env", tableW - cShard - CELL_PAD * 2), SANS, 12, C.muted);
+        } else {
+          var sc = stateColors(s.state);
+          font(ctx, MONO, 11); var sl = fit(ctx, s.state || "—", cState - CELL_PAD * 2 - 12), bw = ctx.measureText(sl).width + 12;
+          ctx.fillStyle = sc[1]; rr(ctx, xState + CELL_PAD, mid - 9, bw, 18, 4); ctx.fill();
+          txt(ctx, xState + CELL_PAD + 6, mid, sl, MONO, 11, sc[0]);
+          txt(ctx, xTags + cTags / 2, mid, s.tags.length, MONO, 12.5, C.ink, "bold", "center");
+          checks.forEach(function (c, k) {
+            var okc = M.pass(s, c);
+            txt(ctx, xCheck0 + cCheck * k + cCheck / 2, mid, okc ? "✓" : "✗", MONO, 14, okc ? C.ok : C.bad, "bold", "center");
+          });
+          if (lay) {
+            if (!s.tags.length) txt(ctx, xAll + CELL_PAD, mid, "—", SANS, 12, C.muted);
+            lay.chips.forEach(function (ch) {
+              var cx = xAll + CELL_PAD + ch.x, cy = y + CELL_PAD + ch.line * CHIP_LINE;
+              var isOk = focus.ok.indexOf(ch.t) >= 0, isBad = focus.bad.indexOf(ch.t) >= 0;
+              ctx.fillStyle = isOk ? C.okBg : isBad ? C.badBg : C.chip;
+              rr(ctx, cx, cy, ch.w, CHIP_H, 10); ctx.fill();
+              if (isOk || isBad) { ctx.strokeStyle = isOk ? C.ok : C.bad; ctx.lineWidth = 1.2; ctx.stroke(); }
+              font(ctx, MONO, 12);
+              txt(ctx, cx + CHIP_PAD, cy + CHIP_H / 2 + 0.5, fit(ctx, ch.t, ch.w - CHIP_PAD * 2), MONO, 12, isOk ? C.ok : isBad ? C.bad : C.ink);
+            });
+          }
+        }
       }
-      y += rowH;
+      y += rh;
     });
+    if (!list.length) { y += 10; if (draw) txt(ctx, L, y + 8, "No shard matches.", SANS, 13, C.muted); y += 16; }
 
-    y += 24;
-    if (data.collisions && data.collisions.length) {
-      var seen = {}, items = [];
-      data.collisions.forEach(function (c) { var k = c.tag + "@" + c.shard; if (!seen[k]) { seen[k] = 1; items.push(c.tag + " (" + c.shard + ")"); } });
-      var noteH = 58;
-      if (draw) {
-        ctx.fillStyle = C.warnBg; ctx.strokeStyle = "#eabfa8"; ctx.lineWidth = 1;
-        roundRect(ctx, L, y, R - L, noteH, 4); ctx.fill(); ctx.stroke();
-        txt(ctx, L + 16, y + 12, "Note \u2014 EXACT match", SANS, 11.5, C.warn, "bold");
-        txt(ctx, L + 16, y + 32, "contains-match would misfire on: " + items.slice(0, 6).join(", "), SANS, 11, C.ink);
-      }
-      y += noteH + 20;
-    }
-
+    y += 20;
     if (draw) { ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); }
-    y += 16;
-    if (draw) txt(ctx, L, y, "Scan: /admin -> each /admin/shards/<name> -> Shard Tags -> exact " + modeLabel + " filter.", MONO, 10, C.muted);
-    y += 24;
+    y += 14;
+    if (draw) txt(ctx, L, y + 6, 'green = tag in a check · red = "must NOT have" tag still on the shard', MONO, 10.5, C.muted);
+    y += 26;
     return y;
   }
 
   function renderReportCanvas(data) {
     var canvas = document.createElement("canvas");
-    var ctx = canvas.getContext("2d");
-    var h = run(ctx, data, false);
+    var h = pass(canvas.getContext("2d"), data, false);
     canvas.width = Math.round(W * SCALE);
     canvas.height = Math.round(h * SCALE);
-    ctx = canvas.getContext("2d");
+    var ctx = canvas.getContext("2d");
     ctx.scale(SCALE, SCALE);
-    run(ctx, data, true);
+    pass(ctx, data, true);
     return canvas;
   }
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ScanTag \u2014 KM Shard Tag Scanner",
-  "version": "3.7",
-  "description": "Scan KM Admin shards for shard tags (EXACT, ALL/ANY) and VERIFY shards against a ticket list (required / must-not / extra) with per-shard PASS/FAIL reports + evidence and a summary. CDP capture (CalCheck method), background run, chosen folder or Downloads.",
+  "version": "4.0",
+  "description": "Scan all or specific KM shards: state, tags, has/NOT/State checks, refine, compact PNG report, evidence capture, verify vs ticket.",
   "permissions": [
     "scripting",
     "tabs",

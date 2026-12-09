@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo A — Chọn chức năng</title>
+<style>
+/* Khung trang demo + token lấy từ popup.css hiện tại (v3.7). */
+:root{
+  --ink:#1c2230; --muted:#5b6577; --line:#dfe3ea; --accent:#2f4a7a;
+  --ok:#0f8a4d; --okBg:#e7f6ee; --bad:#c0392b; --badBg:#fdece9; --warn:#b5451b; --warnBg:#fcefe8;
+  --head:#f0f2f5; --chip:#eef0f4; --page:#e9ecf1;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--page);font-size:14px}
+.top{background:#1c2230;color:#fff;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top b{font-size:15px}.top a{color:#a9c1ec}.top .sp{flex:1}
+.top label{font-size:12.5px;display:flex;gap:6px;align-items:center;cursor:pointer}
+.wrap{display:flex;gap:24px;padding:20px;align-items:flex-start;flex-wrap:wrap}
+.col h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.note{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;max-width:640px;margin-bottom:14px}
+.note p{margin:0 0 6px}.note ul{margin:4px 0 0;padding-left:18px}
+
+/* popup giả lập: đúng bề rộng 420px như popup thật */
+.popup{width:420px;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.15);overflow:hidden}
+.hdr{background:var(--accent);color:#fff;font-weight:600;padding:10px 14px;font-size:14px;display:flex;justify-content:space-between}
+.hdr small{font-weight:400;opacity:.8}
+.app{padding:12px 14px;min-height:360px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px;font-size:13px;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fld{margin-bottom:10px;display:flex;flex-direction:column;gap:4px}
+.fld>label{font-size:12px;color:var(--muted)}
+input[type=text],textarea,select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;font-family:var(--mono);width:100%;background:#fff;color:var(--ink)}
+select{font-family:var(--sans)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1}
+.muted{color:var(--muted)}.small{font-size:12px}
+.link{color:var(--accent);cursor:pointer;text-decoration:underline;background:none;border:0;padding:0;font-size:12px}
+.save{font-size:12px;color:var(--muted);font-family:var(--mono);margin:6px 0 10px;display:flex;justify-content:space-between;gap:8px}
+.bar{height:6px;background:#d8e6dd;border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .15s}
+.box{border:1px solid #cfe0d6;background:#eef7f1;border-radius:8px;padding:10px;font-size:12.5px;margin-bottom:10px}
+.box.err{border-color:#eabfa8;background:var(--warnBg);color:var(--warn)}
+.st{font-family:var(--mono);font-size:11px;border-radius:4px;padding:1px 6px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.st.open{background:var(--okBg);color:var(--ok)}.st.closed{background:#eceef2;color:#6b7383}.st.maintenance{background:var(--warnBg);color:var(--warn)}
+.tg{font-family:var(--mono);font-size:11px;background:var(--chip);border-radius:10px;padding:1px 7px;white-space:nowrap}
+.tg.ok{background:var(--okBg);color:var(--ok);outline:1px solid var(--ok)}
+.tg.bad{background:var(--badBg);color:var(--bad);text-decoration:line-through}
+.empty{text-align:center;padding:24px 10px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* báo cáo PNG mô phỏng: vẽ ở 1000px rồi thu nhỏ để xem */
+.paper{width:1000px;background:#fff;padding:32px 48px 24px;transform-origin:0 0;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.paperwrap{overflow:hidden}
+.rp-title{font-size:20px;font-weight:700;margin:0}
+.rp-meta{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:4px}
+.rp-cond{margin:14px 0 12px;font-size:14px}
+.rp-cond code{font-family:var(--mono);color:var(--accent);font-weight:700}
+.rp-foot{border-top:1px solid var(--line);margin-top:16px;padding-top:8px;font-size:11px;color:var(--muted);font-family:var(--mono)}
+</style>
+<style>
+.fn{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.fn label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:7px 9px;cursor:pointer;font-size:13px}
+.fn label.on{border-color:var(--accent);background:#f3f6fb}
+.fn small{display:block;color:var(--muted);font-size:11.5px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin-bottom:8px}
+.crumbs button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:2px 9px;cursor:pointer;font-size:12px;font-family:var(--mono)}
+.crumbs button.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.crumbs span{color:var(--muted)}
+.list{border:1px solid var(--line);border-radius:6px;max-height:250px;overflow:auto}
+.li{display:flex;gap:8px;padding:6px 9px;border-bottom:1px solid var(--line);align-items:flex-start;font-size:12.5px}
+.li:last-child{border-bottom:0}
+.li b{font-family:var(--mono);min-width:56px}
+.li .tags{display:flex;flex-wrap:wrap;gap:3px;flex:1}
+.refine{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.refine select{width:132px;flex:none}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts .btn{flex:1}
+.ev{border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;font-size:12.5px}
+.ev .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 10px;font-family:var(--mono);max-height:110px;overflow:auto;margin:6px 0}
+/* báo cáo A: bảng */
+.rt{width:100%;border-collapse:collapse;font-size:13px}
+.rt th{background:var(--head);text-align:left;font-size:11.5px;color:var(--muted);padding:7px 10px;border:1px solid var(--line)}
+.rt td{padding:6px 10px;border:1px solid var(--line);vertical-align:top}
+.rt td.n{font-family:var(--mono);font-weight:700;width:110px}
+.rt td.s{width:120px}
+.rt .tags{display:flex;flex-wrap:wrap;gap:4px}
+.grid3{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line)}
+.grid3 div{padding:6px 10px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Demo A — "Chọn chức năng trước"</b>
+  <a href="../demo-b/index.html">Xem Demo B →</a>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="simErr"> Giả lập lỗi "chưa đăng nhập"</label>
+</div>
+<div class="wrap">
+  <div class="col">
+    <h3>Popup extension (420px)</h3>
+    <div class="popup">
+      <div class="hdr">ScanTag <small>v4 · demo</small></div>
+      <div class="app" id="app"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="note">
+      <p><b>Hướng này là gì:</b> bám đúng cách bạn mô tả — chọn chức năng ①②③ rồi bấm Scan. Kết quả hiện ngay bên dưới, lọc tiếp bằng một dòng "Lọc tiếp".</p>
+      <ul>
+        <li>Mỗi lần lọc thêm một <b>bậc</b> trên thanh đường dẫn (Tất cả › titans › KHÔNG slb-mapv4). Bấm bậc trước để quay lại.</li>
+        <li>Đổi chức năng sau khi đã scan <b>không scan lại</b> (dùng dữ liệu đã có), chỉ "Scan lại" mới tải lại.</li>
+        <li>Báo cáo PNG dạng <b>bảng</b>: chức năng ① in lưới 4 cột cho gọn; ②③ in Shard | State | Tag, tag khớp viền xanh, tag bị loại gạch đỏ.</li>
+        <li>Hợp khi: bạn quen nghĩ theo "chức năng", ít khi bỏ điều kiện ở giữa chuỗi.</li>
+      </ul>
+      <p class="muted small" style="margin-top:6px">Dữ liệu giả (14 shard). Giá trị State thật chưa biết. Tab Verify giữ nguyên, không demo.</p>
+    </div>
+    <h3>Báo cáo PNG (mô phỏng, thu nhỏ) — <span id="fname" style="text-transform:none;font-family:var(--mono)"></span></h3>
+    <div class="paperwrap" id="pw"><div class="paper" id="paper"></div></div>
+  </div>
+</div>
+
+<script>
+/* Dữ liệu GIẢ cho demo (không phải dữ liệu env thật). Giá trị State thật chưa biết. */
+window.DEMO = (function () {
+  var shards = [
+    { name: "kvk001", state: "open",        tags: ["titans", "bp-global", "season-3"] },
+    { name: "kvk002", state: "open",        tags: ["titans", "slb-mapv4", "bp-global"] },
+    { name: "kvk003", state: "open",        tags: ["pre-titans", "season-3"] },
+    { name: "kvk004", state: "closed",      tags: ["titans"] },
+    { name: "kvk005", state: "open",        tags: ["titans", "bp-global", "event-halloween", "season-3", "slb-mapv4"] },
+    { name: "kvk006", state: "maintenance", tags: [] },
+    { name: "kvk007", state: "open",        tags: ["pre-titans", "bp-global"] },
+    { name: "kvk008", state: "open",        tags: ["titans", "season-3"] },
+    { name: "kvk009", state: "closed",      tags: ["titans", "slb-mapv4"] },
+    { name: "kvk010", state: "open",        tags: ["titans", "bp-global", "titans-test"] },
+    { name: "kvk011", state: "open",        tags: ["season-3"] },
+    { name: "kvk012", state: "maintenance", tags: ["titans", "bp-global"] },
+    { name: "kvk013", state: "open",        tags: ["titans", "bp-global", "slb-mapv4", "season-3"] },
+    { name: "kvk014", state: "open",        tags: ["pre-titans"] }
+  ];
+
+  function norm(raw) {
+    var out = [];
+    String(raw || "").split(/[\n,]+/).forEach(function (t) { t = t.trim(); if (t && out.indexOf(t) < 0) out.push(t); });
+    return out;
+  }
+  // cond: {type:"all"|"any"|"not", tags:[]} | {type:"state", values:[]}
+  function test(s, c) {
+    if (c.type === "state") return c.values.indexOf(s.state) >= 0;
+    var has = function (t) { return s.tags.indexOf(t) >= 0; };
+    if (c.type === "all") return c.tags.every(has);
+    if (c.type === "any") return c.tags.some(has);
+    if (c.type === "not") return !c.tags.some(has);
+    return true;
+  }
+  function apply(list, conds) { return list.filter(function (s) { return conds.every(function (c) { return test(s, c); }); }); }
+  function label(c) {
+    if (c.type === "state") return "State = " + c.values.join(" / ");
+    if (c.type === "not") return "KHÔNG " + c.tags.join(", ");
+    return c.tags.join(c.type === "any" ? " OR " : " AND ");
+  }
+  function states(list) {
+    var m = {}; list.forEach(function (s) { m[s.state] = (m[s.state] || 0) + 1; });
+    return Object.keys(m).map(function (k) { return { state: k, n: m[k] }; });
+  }
+  function focusTags(conds) { // tag cần tô trong báo cáo / evidence
+    var ok = [], bad = [];
+    conds.forEach(function (c) { if (c.type === "all" || c.type === "any") ok = ok.concat(c.tags); if (c.type === "not") bad = bad.concat(c.tags); });
+    return { ok: ok, bad: bad };
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fileName(env, conds) {
+    var tags = []; conds.forEach(function (c) { if (c.tags) tags = tags.concat(c.tags); });
+    return env + "_" + (tags.length ? tags.join("+") : "tags") + ".png";
+  }
+  return { env: "design4", date: "2026-12-09", shards: shards, norm: norm, apply: apply, label: label, states: states, focusTags: focusTags, esc: esc, fileName: fileName };
+})();
+</script>
+<script>
+var D = DEMO, $ = function (s) { return document.querySelector(s); };
+var S = { screen: "form", fn: "3", tags: "titans", mode: "all", steps: [], scanned: false, prog: 0, showEv: false };
+
+function stepsAll() { // điều kiện của chức năng + các bậc lọc tiếp
+  var c = [];
+  if (S.fn === "3") { var t = D.norm(S.tags); if (t.length) c.push({ type: S.mode, tags: t }); }
+  return c.concat(S.steps);
+}
+function result() { return D.apply(D.shards, stepsAll()); }
+
+function render() {
+  var a = $("#app"), h = '<div class="tabs"><button class="tab on">Scan shard</button><button class="tab" title="Giữ nguyên như v3.7">Verify shards</button></div>';
+  if (S.screen === "form") h += formHtml();
+  else if (S.screen === "scanning") h += '<div class="box"><b>Đang scan (chạy nền)…</b><div>' + S.prog + "/14 · kvk0" + String(S.prog).padStart(2, "0") + '</div><div class="bar"><i style="width:' + (S.prog / 14 * 100) + '%"></i></div></div><p class="muted small">Có thể đóng popup, mở lại vẫn thấy tiến trình.</p>';
+  else if (S.screen === "error") h += '<div class="box err"><b>Scan lỗi</b><div>Chưa đăng nhập — mở env, đăng nhập rồi bấm Scan lại.</div></div><button class="btn" onclick="S.screen=\'form\';render()">‹ Quay lại</button>';
+  else h += resultHtml();
+  a.innerHTML = h;
+  renderReport();
+}
+
+function formHtml() {
+  var f = function (v, t, d) { return '<label class="' + (S.fn === v ? "on" : "") + '"><input type="radio" name="fn" value="' + v + '"' + (S.fn === v ? " checked" : "") + ' onchange="S.fn=this.value;render()"><span>' + t + "<small>" + d + "</small></span></label>"; };
+  return '<div class="fld"><label>Env link <span class="muted">(trống = tab hiện tại)</span></label><input type="text" value="https://admin-remix-design4.develop-us-east-2.km…/admin"></div>' +
+    '<div class="fld"><label>Chức năng</label></div><div class="fn">' +
+    f("1", "① Shard + State", "Liệt kê mọi shard và trạng thái") +
+    f("2", "② Shard + toàn bộ tag", "Mỗi shard kèm tất cả Shard Tags") +
+    f("3", "③ Lọc theo tag", "Chỉ ra shard thỏa điều kiện tag") + "</div>" +
+    (S.fn === "3" ? '<div class="row" style="margin-bottom:10px"><input type="text" class="grow" value="' + D.esc(S.tags) + '" oninput="S.tags=this.value" placeholder="titans, bp-global"><select style="width:110px" onchange="S.mode=this.value"><option value="all"' + (S.mode === "all" ? " selected" : "") + '>ALL (AND)</option><option value="any"' + (S.mode === "any" ? " selected" : "") + ">ANY (OR)</option></select></div>" : "") +
+    '<div class="save"><span>Lưu: Downloads/ScanTag/design4</span><button class="link">Chọn thư mục…</button></div>' +
+    '<div class="row"><button class="btn pri grow" onclick="scan()">' + (S.scanned ? "Xem kết quả" : "Scan") + "</button>" + (S.scanned ? '<button class="btn" onclick="S.scanned=false;scan()">Scan lại</button>' : "") + "</div>";
+}
+
+function resultHtml() {
+  var r = result(), all = stepsAll(), fx = D.focusTags(all), showTags = S.fn !== "1";
+  var crumbs = '<button class="' + (S.steps.length ? "" : "cur") + '" onclick="S.steps=[];render()">' + (S.fn === "3" && D.norm(S.tags).length ? D.label({ type: S.mode, tags: D.norm(S.tags) }) : "Tất cả") + " · " + D.apply(D.shards, S.fn === "3" && D.norm(S.tags).length ? [{ type: S.mode, tags: D.norm(S.tags) }] : []).length + "</button>";
+  S.steps.forEach(function (c, i) {
+    var n = D.apply(D.shards, (S.fn === "3" && D.norm(S.tags).length ? [{ type: S.mode, tags: D.norm(S.tags) }] : []).concat(S.steps.slice(0, i + 1))).length;
+    crumbs += '<span>›</span><button class="' + (i === S.steps.length - 1 ? "cur" : "") + '" onclick="S.steps=S.steps.slice(0,' + (i + 1) + ');render()">' + D.esc(D.label(c)) + " · " + n + "</button>";
+  });
+  var h = '<div class="row small" style="margin-bottom:8px"><button class="btn sm" onclick="S.screen=\'form\';S.steps=[];render()">‹ Đổi chức năng</button><span class="grow muted" style="text-align:right">design4 · 14 shard · ' + ["", "① State", "② Toàn bộ tag", "③ Lọc tag"][+S.fn] + "</span></div>";
+  h += '<div class="crumbs">' + crumbs + "</div>";
+  h += '<div class="small" style="margin-bottom:6px"><b>' + r.length + "</b>/14 shard</div>";
+  if (!r.length) h += '<div class="list"><div class="empty">Không shard nào khớp.<br><button class="link" onclick="S.steps.pop();render()">‹ Bỏ bậc lọc cuối</button></div></div>';
+  else h += '<div class="list">' + r.map(function (s) {
+    return '<div class="li"><b>' + s.name + '</b><span class="st ' + s.state + '">' + s.state + "</span>" + (showTags ? '<span class="tags">' + (s.tags.length ? s.tags.map(function (t) { return '<span class="tg' + (fx.ok.indexOf(t) >= 0 ? " ok" : "") + '">' + D.esc(t) + "</span>"; }).join("") : '<span class="muted small">(không có tag)</span>') + "</span>" : "") + "</div>";
+  }).join("") + "</div>";
+  h += '<div class="refine"><div class="small muted" style="margin-bottom:5px">Lọc tiếp trong ' + r.length + " shard này</div><div class=\"row\">" +
+    '<select id="rt" onchange="rtype()"><option value="all">Có tất cả tag</option><option value="any">Có 1 trong các tag</option><option value="not">KHÔNG có tag</option><option value="state">State là</option></select>' +
+    '<input type="text" id="rv" class="grow" placeholder="slb-mapv4"><select id="rs" class="grow" style="display:none">' + D.states(r).map(function (x) { return '<option value="' + x.state + '">' + x.state + " (" + x.n + ")</option>"; }).join("") + "</select>" +
+    '<button class="btn" onclick="addStep()">Lọc</button></div></div>';
+  h += '<div class="acts"><button class="btn">Lưu báo cáo PNG</button><button class="btn pri" ' + (r.length ? "" : "disabled") + ' onclick="S.showEv=!S.showEv;render()">Chụp evidence (' + r.length + ") " + (S.showEv ? "▴" : "▾") + "</button></div>";
+  if (S.showEv && r.length) h += '<div class="ev"><div class="row"><span class="grow">Chọn shard cần chụp</span><button class="link">Bỏ chọn hết</button></div><div class="grid">' + r.map(function (s) { return '<label><input type="checkbox" checked> ' + s.name + "</label>"; }).join("") + '</div><button class="btn pri" style="width:100%">Bắt đầu chụp → Downloads/ScanTag/design4</button></div>';
+  return h;
+}
+function rtype() { var st = $("#rt").value === "state"; $("#rv").style.display = st ? "none" : ""; $("#rs").style.display = st ? "" : "none"; }
+function addStep() {
+  var t = $("#rt").value;
+  if (t === "state") S.steps.push({ type: "state", values: [$("#rs").value] });
+  else { var v = D.norm($("#rv").value); if (!v.length) { $("#rv").focus(); return; } S.steps.push({ type: t, tags: v }); }
+  render();
+}
+function scan() {
+  if (S.scanned) { S.screen = "result"; render(); return; }
+  S.screen = "scanning"; S.prog = 0; render();
+  var iv = setInterval(function () {
+    S.prog++;
+    if ($("#simErr").checked && S.prog === 1) { clearInterval(iv); S.screen = "error"; render(); return; }
+    if (S.prog >= 14) { clearInterval(iv); S.scanned = true; S.screen = "result"; }
+    render();
+  }, 90);
+}
+
+function renderReport() {
+  var all = stepsAll(), r = S.screen === "result" ? result() : D.apply(D.shards, all), fx = D.focusTags(all);
+  var cond = all.length ? all.map(function (c) { return D.label(c); }).join("  AND  ") : (S.fn === "1" ? "Tất cả shard — State" : "Tất cả shard — toàn bộ tag");
+  var h = '<p class="rp-title">Shard Tag Report · ' + D.env + '</p><div class="rp-meta">' + D.date + " · " + r.length + "/14 shard · EXACT · ScanTag</div>";
+  h += '<div class="rp-cond">Điều kiện: <code>' + D.esc(cond) + "</code></div>";
+  if (!r.length) h += '<div class="muted">Không shard nào khớp.</div>';
+  else if (S.fn === "1") h += '<div class="grid3">' + r.map(function (s) { return "<div><b>" + s.name + '</b><span class="st ' + s.state + '">' + s.state + "</span></div>"; }).join("") + "</div>";
+  else h += '<table class="rt"><tr><th>Shard</th><th>State</th><th>Shard Tags</th></tr>' + r.map(function (s) {
+    return '<tr><td class="n">' + s.name + '</td><td class="s"><span class="st ' + s.state + '">' + s.state + '</span></td><td><div class="tags">' +
+      (s.tags.length ? s.tags.map(function (t) { return '<span class="tg' + (fx.ok.indexOf(t) >= 0 ? " ok" : "") + '">' + D.esc(t) + "</span>"; }).join("") : '<span class="muted">—</span>') + "</div></td></tr>";
+  }).join("") + "</table>";
+  if (fx.bad.length) h += '<div class="small muted" style="margin-top:8px">Đã loại shard có: ' + fx.bad.map(function (t) { return '<span class="tg bad">' + D.esc(t) + "</span>"; }).join(" ") + "</div>";
+  h += '<div class="rp-foot">/admin → /admin/shards/&lt;name&gt; · chỉ in shard khớp · viền xanh = tag trong điều kiện</div>';
+  $("#paper").innerHTML = h;
+  $("#fname").textContent = D.fileName(D.env, all);
+  fit();
+}
+function fit() {
+  var w = Math.min(640, window.innerWidth - 40), p = $("#paper"), k = w / 1000;
+  p.style.transform = "scale(" + k + ")"; $("#pw").style.width = w + "px"; $("#pw").style.height = p.offsetHeight * k + "px";
+}
+window.addEventListener("resize", fit);
+render();
+</script>
+</body>
+</html>

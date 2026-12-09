@@ -1,5 +1,5 @@
 /*
- * background.js — ScanTag service worker (v3.6).
+ * background.js — ScanTag service worker (v4.0).
  * Scan + evidence capture run HERE (survive popup close / tab switch).
  *
  * Capture recipe ported from CalCheck v2.20 (chrome.debugger / CDP):
@@ -313,20 +313,12 @@ async function saveImage(name, dataUrl, useFolder, dlSub) {
 }
 
 // ---------------- SCAN (background) ----------------
-function scanInTab() {
-  var P = globalThis.__STParse, origin = location.origin;
-  return (async function () {
-    var listHtml = await fetch(origin + "/admin", { credentials: "include" }).then(function (r) { return r.text(); });
-    var names = P.parseShardList(listHtml), shards = [];
-    for (var i = 0; i < names.length; i++) {
-      var h = await fetch(origin + "/admin/shards/" + names[i], { credentials: "include" }).then(function (r) { return r.text(); });
-      shards.push(P.parseShardDetail(h, names[i]));
-    }
-    return { origin: origin, shards: shards };
-  })();
-}
+// scope "all": names from /admin (listShardsInTab); scope "picked": names typed by the user.
+// Shard pages are read with verifyFetchInTab in batches of 10 so progress can be shown;
+// a shard that cannot be read becomes { found:false, reason } instead of failing the scan.
+var NOT_LOGGED_IN = "Not logged in \u2014 sign in to the env, then scan again.";
 async function doScan(msg) {
-  setRun({ phase: "scanning", active: true, current: "fetching shards", env: msg.env });
+  setRun({ phase: "scanning", active: true, current: "reading shard list", env: msg.env });
   keepAlive(true);
   var tabId = null;
   try {
@@ -334,17 +326,30 @@ async function doScan(msg) {
     tabId = t.id;
     await waitForComplete(tabId, 12000);
     var tab = await chrome.tabs.get(tabId);
-    if (/\/login/.test(tab.url)) throw new Error("Not logged in — sign in first, then retry.");
+    if (/\/login/.test(tab.url)) throw new Error(NOT_LOGGED_IN);
     await chrome.scripting.executeScript({ target: { tabId: tabId }, files: ["scantag.parse.js"] });
-    var out = await chrome.scripting.executeScript({ target: { tabId: tabId }, func: scanInTab });
-    var data = out && out[0] && out[0].result;
-    if (!data || !data.shards || !data.shards.length) throw new Error("No shards parsed — check the page.");
-    var tags = self.__STMatch.normTags(msg.tagsRaw);
-    var model = self.__STMatch.buildResult(msg.env, data.shards, tags, msg.mode);
-    model.origin = data.origin;
-    model.allShards = data.shards; // full tag lists, for in-memory Refine
-    await chrome.storage.session.set({ st_model: model });
-    setRun({ phase: "scandone", active: false, done: 1, total: 1, env: msg.env });
+    var scopeType = msg.scopeType === "picked" ? "picked" : "all", names;
+    if (scopeType === "picked") names = (msg.names || []).slice();
+    else {
+      var lo = await chrome.scripting.executeScript({ target: { tabId: tabId }, func: listShardsInTab });
+      var l = lo && lo[0] && lo[0].result;
+      if (!l || l.login) throw new Error(NOT_LOGGED_IN);
+      names = l.names;
+    }
+    if (!names.length) throw new Error(scopeType === "picked" ? "No shard names given." : "No shards found on /admin \u2014 check the page.");
+    RUN.total = names.length; persistRun();
+    var shards = [];
+    for (var i = 0; i < names.length; i += 10) {
+      var batch = names.slice(i, i + 10);
+      var out = await chrome.scripting.executeScript({ target: { tabId: tabId }, func: verifyFetchInTab, args: [batch] });
+      var got = out && out[0] && out[0].result;
+      if (!got) throw new Error("Could not read the shard pages.");
+      if (got.some(function (g) { return g.login; })) throw new Error(NOT_LOGGED_IN);
+      got.forEach(function (g) { shards.push({ name: g.name, state: g.state || "", tags: g.tags || [], found: !!g.found, reason: g.reason || "" }); });
+      RUN.done = shards.length; RUN.current = batch[batch.length - 1]; persistRun();
+    }
+    await chrome.storage.session.set({ st_scan: { env: msg.env, origin: msg.origin, scopeType: scopeType, shards: shards, at: Date.now() } });
+    setRun({ phase: "scandone", active: false, done: shards.length, total: shards.length, env: msg.env });
   } catch (e) {
     setRun({ phase: "scanerror", active: false, error: errMsg(e) });
   } finally {
@@ -377,7 +382,7 @@ async function runEvidence(msg) {
       RUN.current = name; RUN.done = i; persistRun();
       note("Evidence " + (i + 1) + "/" + msg.shards.length + ": " + name);
       try {
-        var r = await captureShard(tabId, winId, msg.origin, name, msg.tags);
+        var r = await captureShard(tabId, winId, msg.origin, name, msg.hl || { ok: [], bad: [] });
         var s = await saveImage(name + "-" + msg.env + ".png", r.dataUrl, useFolder, dlSub);
         if (s.fallbackReason) {
           useFolder = false; // do not keep retrying a folder that cannot be written
@@ -547,7 +552,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (msg.type === "ST_CLEAR_RUN") {
     setRun({ phase: "idle" }); // scope: "search" | "verify" | "banner" (progress banner only) | none = everything
     try {
-      if (!msg.scope || msg.scope === "search") chrome.storage.session.remove("st_model");
+      if (!msg.scope || msg.scope === "search") chrome.storage.session.remove(["st_scan", "st_view"]);
       if (!msg.scope || msg.scope === "verify") chrome.storage.session.remove("st_vmodel");
     } catch (e) {}
     sendResponse({ ok: true }); return;

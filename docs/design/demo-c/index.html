@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo C — Scope, Check, Refine</title>
+<style>
+:root{
+  --ink:#1c2230; --muted:#5b6577; --line:#dfe3ea; --accent:#2f4a7a;
+  --ok:#0f8a4d; --okBg:#e7f6ee; --bad:#c0392b; --badBg:#fdece9; --warn:#b5451b; --warnBg:#fcefe8;
+  --head:#f0f2f5; --chip:#eef0f4; --page:#e9ecf1;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--page);font-size:14px}
+.top{background:#1c2230;color:#fff;padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.top b{font-size:15px}.top .sp{flex:1}
+.top label{font-size:12.5px;display:flex;gap:6px;align-items:center;cursor:pointer}
+.top .uc{display:flex;gap:6px;flex-wrap:wrap}
+.top .uc button{border:1px solid #4b5875;background:#2a3348;color:#dfe7f6;border-radius:5px;padding:3px 8px;font-size:12px;cursor:pointer}
+.top .uc button:hover{background:#3a4560}
+.wrap{display:flex;gap:24px;padding:20px;align-items:flex-start;flex-wrap:wrap}
+.col h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.note{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;max-width:640px;margin-bottom:14px}
+.note p{margin:0 0 6px}.note ul{margin:4px 0 0;padding-left:18px}
+.popup{width:420px;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.15);overflow:hidden}
+.hdr{background:var(--accent);color:#fff;font-weight:600;padding:10px 14px;font-size:14px;display:flex;justify-content:space-between}
+.hdr small{font-weight:400;opacity:.8}
+.app{padding:12px 14px;min-height:380px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px;font-size:13px;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fld{margin-bottom:10px;display:flex;flex-direction:column;gap:4px}
+.fld>label{font-size:12px;color:var(--muted)}
+input[type=text],textarea,select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;font-family:var(--mono);width:100%;background:#fff;color:var(--ink)}
+select{font-family:var(--sans)}
+textarea{resize:vertical}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1}
+.muted{color:var(--muted)}.small{font-size:12px}
+.link{color:var(--accent);cursor:pointer;text-decoration:underline;background:none;border:0;padding:0;font-size:12px}
+.save{font-size:12px;color:var(--muted);font-family:var(--mono);margin:8px 0 10px;display:flex;justify-content:space-between;gap:8px}
+.bar{height:6px;background:#d8e6dd;border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .15s}
+.box{border:1px solid #cfe0d6;background:#eef7f1;border-radius:8px;padding:10px;font-size:12.5px;margin-bottom:10px}
+.box.err{border-color:#eabfa8;background:var(--warnBg);color:var(--warn)}
+.st{font-family:var(--mono);font-size:11px;border-radius:4px;padding:1px 6px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.st.open{background:var(--okBg);color:var(--ok)}.st.closed{background:#eceef2;color:#6b7383}.st.maintenance{background:var(--warnBg);color:var(--warn)}
+.tg{font-family:var(--mono);font-size:11px;background:var(--chip);border-radius:10px;padding:1px 7px;white-space:nowrap}
+.tg.ok{background:var(--okBg);color:var(--ok);outline:1px solid var(--ok)}
+.tg.bad{background:var(--badBg);color:var(--bad);outline:1px solid var(--bad)}
+.empty{text-align:center;padding:20px 10px;color:var(--muted);font-size:13px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:7px 10px;font-size:13px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--accent);color:#fff}
+.head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:8px;gap:8px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin-bottom:8px}
+.crumbs button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:2px 9px;cursor:pointer;font-size:12px;font-family:var(--mono)}
+.crumbs button.cur{background:var(--accent);color:#fff;border-color:var(--accent);cursor:default}
+.crumbs span{color:var(--muted)}
+.checks{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.ck{display:flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 6px 4px 9px}
+.ck code{font-family:var(--mono);font-weight:700;color:var(--accent)}
+.ck .n{margin-left:auto;font-family:var(--mono);font-size:12px}
+.ck button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 3px}
+.add{border:1px dashed var(--accent);color:var(--accent);background:#fff;border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer;width:100%}
+.pop{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;background:#fafbfc}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px}
+.types button{border:1px solid var(--line);background:#fff;border-radius:5px;padding:5px;font-size:12px;cursor:pointer}
+.types button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.opts{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin:2px 0 6px}
+.opts label{display:flex;gap:4px;align-items:center;cursor:pointer}
+.tbl{border:1px solid var(--line);border-radius:6px;max-height:280px;overflow:auto}
+.tr{display:grid;gap:4px 6px;padding:5px 8px;border-bottom:1px solid var(--line);font-size:12.5px;align-items:center}
+.tr:last-child{border-bottom:0}
+.tr.h{background:var(--head);font-size:11px;color:var(--muted);font-weight:700;position:sticky;top:0;z-index:1}
+.tr.miss{background:#fafafa;color:var(--muted)}
+.tr.nomatch{opacity:.55}
+.tr b{font-family:var(--mono)}
+.tr .c{text-align:center;font-family:var(--mono);font-weight:700}
+.y{color:var(--ok)}.x{color:var(--bad)}
+.tr .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px;padding-left:2px}
+.foot{display:flex;gap:8px;margin-top:10px}.foot .btn{flex:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* simulated PNG report */
+.paperwrap{overflow:hidden}
+.paper{width:1000px;background:#fff;padding:32px 48px 24px;transform-origin:0 0;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.rp-title{font-size:20px;font-weight:700;margin:0}
+.rp-meta{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:4px}
+.rp-cond{margin:14px 0 4px;font-size:14px}
+.rp-cond code{font-family:var(--mono);color:var(--accent);font-weight:700}
+.rp-sum{font-family:var(--mono);font-size:13px;margin:2px 0}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.rt th{background:var(--head);text-align:left;font-size:11.5px;color:var(--muted);padding:7px 10px;border:1px solid var(--line);font-family:var(--mono)}
+.rt td{padding:6px 10px;border:1px solid var(--line);vertical-align:top}
+.rt td.n{font-family:var(--mono);font-weight:700;width:110px}
+.rt td.c,.rt th.c{text-align:center;font-family:var(--mono);font-weight:700;width:90px}
+.rt .tags{display:flex;flex-wrap:wrap;gap:4px}
+.rt tr.miss td{color:var(--muted);background:#fafafa}
+.rp-foot{border-top:1px solid var(--line);margin-top:16px;padding-top:8px;font-size:11px;color:var(--muted);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Demo C — Scope · Check · Refine</b>
+  <span class="uc">Quick run:
+    <button onclick="uc(3)">T3 tag count</button><button onclick="uc(4)">T4 has bbbb?</button><button onclick="uc(5)">T5 where is tag</button><button onclick="uc(6)">T6 also has tag</button>
+  </span>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="simErr"> Simulate "not logged in"</label>
+</div>
+<div class="wrap">
+  <div class="col">
+    <h3>Popup extension (420px)</h3>
+    <div class="popup">
+      <div class="hdr">ScanTag <small>v4 · demo</small></div>
+      <div class="app" id="app"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="note">
+      <p><b>How to use:</b> pick a <b>scope</b> → Scan → add <b>checks</b> → (optional) <b>refine</b>.</p>
+      <ul>
+        <li><b>Scope:</b> all shards, or type shard names (only those pages are opened — fast).</li>
+        <li><b>Check</b> = one ✓/✗ column + an "X/N shards" summary. Types: has all · has any · does NOT have · State is.</li>
+        <li>Specific shards: always all listed, so ✗ shards stay visible. All shards: matches only by default (untick to see all).</li>
+        <li><b>Refine within N shards</b>: the N matching shards become the new scope; add more checks. Click an earlier step on the bar to go back.</li>
+        <li>The "Quick run" buttons above set up use cases T3–T6.</li>
+      </ul>
+      <p class="muted small" style="margin-top:6px">Fake data (14 shards). "titans" plays cccc/bbbb, "bp-global" plays pppp. Real State values unknown. Verify tab unchanged, not demoed.</p>
+    </div>
+    <h3>PNG report (simulated, scaled down) — <span id="fname" style="text-transform:none;font-family:var(--mono)"></span></h3>
+    <div class="paperwrap" id="pw"><div class="paper" id="paper"></div></div>
+  </div>
+</div>
+
+<script>
+var DATA = [
+  { name: "kvk001", state: "open",        tags: ["titans", "bp-global", "season-3"] },
+  { name: "kvk002", state: "open",        tags: ["titans", "slb-mapv4", "bp-global"] },
+  { name: "kvk003", state: "open",        tags: ["pre-titans", "season-3"] },
+  { name: "kvk004", state: "closed",      tags: ["titans"] },
+  { name: "kvk005", state: "open",        tags: ["titans", "bp-global", "event-halloween", "season-3", "slb-mapv4"] },
+  { name: "kvk006", state: "maintenance", tags: [] },
+  { name: "kvk007", state: "open",        tags: ["pre-titans", "bp-global"] },
+  { name: "kvk008", state: "open",        tags: ["titans", "season-3"] },
+  { name: "kvk009", state: "closed",      tags: ["titans", "slb-mapv4"] },
+  { name: "kvk010", state: "open",        tags: ["titans", "bp-global", "titans-test"] },
+  { name: "kvk011", state: "open",        tags: ["season-3"] },
+  { name: "kvk012", state: "maintenance", tags: ["titans", "bp-global"] },
+  { name: "kvk013", state: "open",        tags: ["titans", "bp-global", "slb-mapv4", "season-3"] },
+  { name: "kvk014", state: "open",        tags: ["pre-titans"] }
+];
+var ENV = "design4", TODAY = "2026-12-09", TOTAL = DATA.length;
+var $ = function (s) { return document.querySelector(s); };
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function norm(raw) { var o = []; String(raw || "").split(/[\n,;\s]+/).forEach(function (t) { t = t.trim(); if (t && o.indexOf(t) < 0) o.push(t); }); return o; }
+
+/* ---- model: scope + levels[{checks}] ---- */
+var S = { screen: "start", scopeType: "picked", picked: "kvk001, kvk006, kvk010, kvk099", prog: 0, scanned: [], levels: [{ checks: [] }], onlyMatch: null, showTags: true, adding: false, addType: "all", showEv: false };
+
+function pass(s, c) {
+  if (!s.found) return false;
+  var has = function (t) { return s.tags.indexOf(t) >= 0; };
+  if (c.type === "state") return c.values.indexOf(s.state) >= 0;
+  if (c.type === "all") return c.tags.every(has);
+  if (c.type === "any") return c.tags.some(has);
+  if (c.type === "not") return !c.tags.some(has);
+}
+function label(c) {
+  if (c.type === "state") return "State = " + c.values.join(" / ");
+  if (c.type === "not") return "NOT has " + c.tags.join(", ");
+  return "has " + c.tags.join(c.type === "any" ? " or " : " and ");
+}
+function head(c) { return c.type === "state" ? c.values.join("/") : (c.type === "not" ? "¬" : "") + c.tags.join(c.type === "any" ? "|" : "+"); }
+function matchAll(s, checks) { return s.found && checks.every(function (c) { return pass(s, c); }); }
+function scopeAt(i) { // shards at step i
+  var sc = S.scanned;
+  for (var k = 0; k < i; k++) { var ch = S.levels[k].checks; sc = sc.filter(function (s) { return matchAll(s, ch); }); }
+  return sc;
+}
+function cur() { return S.levels.length - 1; }
+function onlyMatchDefault() { return S.scopeType === "all" && cur() === 0; }
+function onlyMatch() { return S.onlyMatch === null ? onlyMatchDefault() : S.onlyMatch; }
+function visible() {
+  var sc = scopeAt(cur()), ch = S.levels[cur()].checks;
+  return (onlyMatch() && ch.length) ? sc.filter(function (s) { return matchAll(s, ch); }) : sc;
+}
+function allChecks() { var a = []; S.levels.forEach(function (l) { a = a.concat(l.checks); }); return a; }
+function states(list) { var m = {}; list.forEach(function (s) { if (s.found) m[s.state] = (m[s.state] || 0) + 1; }); return Object.keys(m).map(function (k) { return { state: k, n: m[k] }; }); }
+function scopeName(i) {
+  if (i === 0) return S.scopeType === "all" ? "All · " + S.scanned.length : S.scanned.length + " specific shards";
+  var prev = S.levels[i - 1].checks.map(label).join(", ");
+  return prev + " · " + scopeAt(i).length;
+}
+
+/* ---- render popup ---- */
+function render() {
+  var h = '<div class="tabs"><button class="tab on">Scan shard</button><button class="tab" title="Unchanged from v3.7">Verify shards</button></div>';
+  if (S.screen === "start") h += startHtml();
+  else if (S.screen === "scanning") { var n = S.scopeType === "all" ? TOTAL : norm(S.picked).length; h += '<div class="box"><b>Scanning (background)…</b><div>' + Math.min(S.prog, n) + "/" + n + '</div><div class="bar"><i style="width:' + (Math.min(S.prog, n) / n * 100) + '%"></i></div></div><p class="muted small">You can close the popup; progress is kept.</p>'; }
+  else if (S.screen === "error") h += '<div class="box err"><b>Scan failed</b><div>Not logged in — sign in to the env, then scan again.</div></div><button class="btn" onclick="S.screen=\'start\';render()">‹ Back</button>';
+  else h += resultHtml();
+  $("#app").innerHTML = h;
+  renderReport();
+}
+function startHtml() {
+  var p = S.scopeType === "picked";
+  return '<div class="fld"><label>Env link <span class="muted">(blank = current tab)</span></label><input type="text" value="https://admin-remix-design4.develop-us-east-2.km…/admin"></div>' +
+    '<div class="fld"><label>Scan scope</label><div class="seg"><button class="' + (p ? "" : "on") + '" onclick="S.scopeType=\'all\';render()">All shards</button><button class="' + (p ? "on" : "") + '" onclick="S.scopeType=\'picked\';render()">Specific shards</button></div></div>' +
+    (p ? '<div class="fld"><label>Shard names <span class="muted">(comma / newline)</span></label><textarea rows="2" oninput="S.picked=this.value">' + esc(S.picked) + "</textarea></div>" : '<p class="muted small" style="margin:0 0 8px">Reads /admin, then opens every shard (slower on large envs).</p>') +
+    '<button class="btn pri" style="width:100%" onclick="scan()">Scan</button>' +
+    '<div class="save"><span>Save to: Downloads/ScanTag/design4</span><button class="link">Pick folder…</button></div>';
+}
+function resultHtml() {
+  var lv = cur(), sc = scopeAt(lv), ch = S.levels[lv].checks, vis = visible(), found = sc.filter(function (s) { return s.found; });
+  var matched = sc.filter(function (s) { return matchAll(s, ch); });
+  var h = '<div class="head"><span>' + ENV + " · " + (S.scopeType === "all" ? "all shards" : "specific shards") + " · scan 10:42</span><span><button class=\"link\" onclick=\"rescan()\">Rescan</button> · <button class=\"link\" onclick=\"S.screen='start';render()\">Change scope</button></span></div>";
+  h += '<div class="crumbs">' + S.levels.map(function (l, i) {
+    return (i ? "<span>›</span>" : "") + '<button class="' + (i === lv ? "cur" : "") + '" onclick="back(' + i + ')">' + esc(scopeName(i)) + "</button>";
+  }).join("") + "</div>";
+  h += '<div class="checks">' + ch.map(function (c, i) {
+    var n = sc.filter(function (s) { return pass(s, c); }).length;
+    return '<div class="ck">✓/✗ <code>' + esc(label(c)) + '</code><span class="n">' + n + "/" + sc.length + ' shards</span><button title="Remove check" onclick="S.levels[' + lv + '].checks.splice(' + i + ',1);render()">×</button></div>';
+  }).join("") + (S.adding ? "" : '<button class="add" onclick="S.adding=true;render()">+ Add check (has tag / NOT has tag / State)</button>') + "</div>";
+  if (S.adding) h += addHtml(found);
+  h += '<div class="opts"><span><b style="color:var(--ink)">' + (ch.length ? matched.length + "/" + sc.length + " shards match" : sc.length + " shards") + "</b>" + (vis.length < sc.length ? " · showing " + vis.length : "") + "</span>" +
+    '<span class="row" style="gap:10px">' + (ch.length ? '<label><input type="checkbox" ' + (onlyMatch() ? "checked" : "") + ' onchange="S.onlyMatch=this.checked;render()"> matches only</label>' : "") +
+    '<label><input type="checkbox" ' + (S.showTags ? "checked" : "") + ' onchange="S.showTags=this.checked;render()"> show tags</label></span></div>';
+  h += tableHtml(vis, ch);
+  h += '<div class="foot">' + (ch.length && matched.length ? '<button class="btn" onclick="deeper()">Refine within ' + matched.length + " ›</button>" : "") + '<button class="btn">Save PNG</button><button class="btn pri" ' + (vis.some(function (s) { return s.found; }) ? "" : "disabled") + ' onclick="S.showEv=!S.showEv;render()">Capture evidence</button></div>';
+  if (S.showEv) h += '<div class="box" style="margin-top:8px">Capture <b>' + vis.filter(function (s) { return s.found; }).length + "</b> shown shard(s) → Downloads/ScanTag/design4<div class=\"row\" style=\"margin-top:6px\"><button class=\"btn pri sm\">Start</button><button class=\"btn sm\">Pick shards…</button></div></div>";
+  return h;
+}
+function addHtml(found) {
+  var tb = function (v, t) { return '<button class="' + (S.addType === v ? "on" : "") + '" onclick="S.addType=\'' + v + '\';render()">' + t + "</button>"; };
+  var st = S.addType === "state";
+  return '<div class="pop"><div class="types">' + tb("all", "Has all tags") + tb("any", "Has any tag") + tb("not", "Does NOT have tag") + tb("state", "State is") + "</div>" +
+    '<div class="row">' + (st ? '<select id="cv" class="grow">' + states(found).map(function (x) { return '<option value="' + x.state + '">' + x.state + " (" + x.n + ")</option>"; }).join("") + "</select>"
+      : '<input type="text" id="cv" class="grow" placeholder="bbbb, cccc" onkeydown="if(event.key===\'Enter\')addCheck()">') +
+    '<button class="btn pri" onclick="addCheck()">Add</button><button class="btn" onclick="S.adding=false;render()">Cancel</button></div></div>';
+}
+function tableHtml(list, ch) {
+  if (!list.length) return '<div class="tbl"><div class="empty">No shard matches.<br>Remove a check (×) or untick "matches only".</div></div>';
+  var cols = "62px 88px 44px" + ch.map(function () { return " minmax(40px,1fr)"; }).join("");
+  var focus = []; allChecks().forEach(function (c) { if (c.tags && c.type !== "not") focus = focus.concat(c.tags); });
+  var notT = []; allChecks().forEach(function (c) { if (c.type === "not") notT = notT.concat(c.tags); });
+  var h = '<div class="tbl"><div class="tr h" style="grid-template-columns:' + cols + '"><span>Shard</span><span>State</span><span>Tags</span>' + ch.map(function (c) { return '<span class="c" title="' + esc(label(c)) + '">' + esc(head(c)) + "</span>"; }).join("") + "</div>";
+  list.forEach(function (s) {
+    if (!s.found) { h += '<div class="tr miss" style="grid-template-columns:' + cols + '"><b>' + esc(s.name) + '</b><span style="grid-column:2/-1">not found in env</span></div>'; return; }
+    var m = matchAll(s, ch);
+    h += '<div class="tr' + (ch.length && !m ? " nomatch" : "") + '" style="grid-template-columns:' + cols + '"><b>' + esc(s.name) + '</b><span><span class="st ' + s.state + '">' + s.state + '</span></span><span class="c">' + s.tags.length + "</span>" +
+      ch.map(function (c) { var y = pass(s, c); return '<span class="c ' + (y ? "y" : "x") + '">' + (y ? "✓" : "✗") + "</span>"; }).join("") +
+      (S.showTags ? '<span class="tags">' + (s.tags.length ? s.tags.map(function (t) { return '<span class="tg' + (focus.indexOf(t) >= 0 ? " ok" : notT.indexOf(t) >= 0 ? " bad" : "") + '">' + esc(t) + "</span>"; }).join("") : '<span class="muted small">(no tags)</span>') + "</span>" : "") + "</div>";
+  });
+  return h + "</div>";
+}
+
+/* ---- actions ---- */
+function addCheck() {
+  var v = $("#cv").value;
+  if (S.addType === "state") S.levels[cur()].checks.push({ type: "state", values: [v] });
+  else { var t = norm(v); if (!t.length) { $("#cv").focus(); return; } S.levels[cur()].checks.push({ type: S.addType, tags: t }); }
+  S.adding = false; S.onlyMatch = null; render();
+}
+function deeper() { S.levels.push({ checks: [] }); S.onlyMatch = null; S.adding = false; render(); }
+function back(i) { S.levels = S.levels.slice(0, i + 1); S.onlyMatch = null; render(); }
+function doScanData() {
+  if (S.scopeType === "all") return DATA.map(function (s) { return Object.assign({ found: true }, s); });
+  return norm(S.picked).map(function (n) { var d = DATA.filter(function (s) { return s.name === n; })[0]; return d ? Object.assign({ found: true }, d) : { name: n, found: false, state: "", tags: [] }; });
+}
+function scan(instant) {
+  var n = S.scopeType === "all" ? TOTAL : norm(S.picked).length;
+  if (!n) return;
+  S.levels = [{ checks: [] }]; S.onlyMatch = null; S.showEv = false;
+  if (instant) { S.scanned = doScanData(); S.screen = "result"; render(); return; }
+  S.screen = "scanning"; S.prog = 0; render();
+  var iv = setInterval(function () {
+    S.prog++;
+    if ($("#simErr").checked && S.prog === 1) { clearInterval(iv); S.screen = "error"; render(); return; }
+    if (S.prog >= n) { clearInterval(iv); S.scanned = doScanData(); S.screen = "result"; }
+    render();
+  }, 110);
+}
+function rescan() { var keep = S.levels; scan(true); S.levels = keep; render(); }
+function uc(k) {
+  S.adding = false;
+  if (k === 3) { S.scopeType = "picked"; S.picked = "kvk001, kvk006, kvk010, kvk099"; scan(true); }
+  if (k === 4) { S.scopeType = "picked"; S.picked = "kvk001, kvk003, kvk010"; scan(true); S.levels[0].checks = [{ type: "all", tags: ["titans"] }]; }
+  if (k === 5) { S.scopeType = "all"; scan(true); S.levels[0].checks = [{ type: "all", tags: ["titans"] }]; }
+  if (k === 6) { S.scopeType = "all"; scan(true); S.levels = [{ checks: [{ type: "all", tags: ["titans"] }] }, { checks: [{ type: "all", tags: ["bp-global"] }] }]; }
+  S.showTags = true; render();
+}
+
+/* ---- simulated PNG report ---- */
+function renderReport() {
+  if (S.screen !== "result") { $("#paper").innerHTML = '<p class="muted">The report appears after the scan.</p>'; $("#fname").textContent = ""; fit(); return; }
+  var lv = cur(), sc = scopeAt(lv), ch = S.levels[lv].checks, list = visible();
+  var prev = []; for (var i = 0; i < lv; i++) prev = prev.concat(S.levels[i].checks);
+  var focus = [], notT = []; allChecks().forEach(function (c) { if (c.tags) (c.type === "not" ? notT : focus).push.apply(c.type === "not" ? notT : focus, c.tags); });
+  var h = '<p class="rp-title">Shard Tag Report · ' + ENV + '</p><div class="rp-meta">' + TODAY + " · " + (S.scopeType === "all" ? "all shards (" + S.scanned.length + ")" : S.scanned.length + " specific shards") + " · EXACT · ScanTag</div>";
+  if (prev.length) h += '<div class="rp-cond">Scope: shards that <code>' + esc(prev.map(label).join(" and ")) + "</code> (" + sc.length + ")</div>";
+  if (ch.length) {
+    h += '<div class="rp-cond">Checks:</div>' + ch.map(function (c) { return '<div class="rp-sum">• ' + esc(label(c)) + ": <b>" + sc.filter(function (s) { return pass(s, c); }).length + "/" + sc.length + "</b> shards</div>"; }).join("");
+    if (onlyMatch()) h += '<div class="rp-sum muted">Matching shards only (' + list.length + ").</div>";
+  }
+  h += '<table class="rt"><tr><th>Shard</th><th>State</th><th class="c">Tags</th>' + ch.map(function (c) { return '<th class="c">' + esc(head(c)) + "</th>"; }).join("") + (S.showTags ? "<th>Shard Tags</th>" : "") + "</tr>";
+  list.forEach(function (s) {
+    if (!s.found) { h += '<tr class="miss"><td class="n">' + esc(s.name) + '</td><td colspan="' + (2 + ch.length + (S.showTags ? 1 : 0)) + '">not found in env</td></tr>'; return; }
+    h += '<tr><td class="n">' + esc(s.name) + '</td><td><span class="st ' + s.state + '">' + s.state + '</span></td><td class="c">' + s.tags.length + "</td>" +
+      ch.map(function (c) { var y = pass(s, c); return '<td class="c ' + (y ? "y" : "x") + '">' + (y ? "✓" : "✗") + "</td>"; }).join("") +
+      (S.showTags ? '<td><div class="tags">' + (s.tags.length ? s.tags.map(function (t) { return '<span class="tg' + (focus.indexOf(t) >= 0 ? " ok" : notT.indexOf(t) >= 0 ? " bad" : "") + '">' + esc(t) + "</span>"; }).join("") : '<span class="muted">—</span>') + "</div></td>" : "") + "</tr>";
+  });
+  h += "</table>";
+  if (!list.length) h += '<p class="muted">No shard matches.</p>';
+  h += '<div class="rp-foot">green = tag in a check · red = "must NOT have" tag still on the shard</div>';
+  $("#paper").innerHTML = h;
+  var tags = []; allChecks().forEach(function (c) { if (c.tags) tags = tags.concat(c.tags); });
+  $("#fname").textContent = ENV + "_" + (tags.length ? tags.join("+") : "tags") + ".png";
+  fit();
+}
+function fit() {
+  var w = Math.min(640, window.innerWidth - 40), p = $("#paper"), k = w / 1000;
+  p.style.transform = "scale(" + k + ")"; $("#pw").style.width = w + "px"; $("#pw").style.height = p.offsetHeight * k + "px";
+}
+window.addEventListener("resize", fit);
+render();
+</script>
+</body>
+</html>

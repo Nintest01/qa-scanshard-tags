@@ -1,57 +1,229 @@
 ---
 project: "qa-scanshard-tags (ScanTag)"
 project_type: "khác"     # Chrome extension MV3 (công cụ QA nội bộ)
-phase: analyze
+phase: deploy
 status: in_progress
-gate: G0
+gate: null
 blocked_reason: null
 cycle: 1
 change_ref: null
-fix_rounds: 0
+fix_rounds: 1
 release_ref: null
 
 phases:
   prepare: completed
-  analyze: in_progress
-  design: not_started
-  plan: not_started
-  code: not_started
-  review: not_started
-  qa: not_started
-  deploy: not_started
+  analyze: approved
+  design: approved
+  plan: completed
+  code: completed
+  review: completed
+  qa: approved
+  deploy: in_progress
   maintain: not_started
 
-approvals: []
+approvals:
+  - {gate: G1, date: 2026-12-09, cycle: 1, artifact: docs/analysis.md, sha256: 23b127e6300708803d915646ccdd2046f4c96a20711d15a98509cf27b721dcfe, scope: "yêu cầu, phạm vi, ngoài phạm vi, giả định", status: superseded}
+  - {gate: G1, date: 2026-12-09, cycle: 1, artifact: docs/domain.md, sha256: 656bf43ea7907c157e946d47357b6a859afabe7483330c4252d64355b4155ba7, scope: "thuật ngữ và quy tắc", status: superseded}
+  - {gate: G1, date: 2026-12-09, cycle: 1, artifact: docs/architecture.md, sha256: 085e948b8f42a6c7ace568e9ae06d7bc28a2d0d43f158342b4d9fc3e558b428b, scope: "kiến trúc: scan 1 lần lọc trong popup, MV3 JS thuần, canvas", status: superseded}
+  - {gate: G1, date: 2026-12-09, cycle: 1, artifact: docs/analysis.md, sha256: a2c92c0462e57cae07ed29099b789dedb33eacb9ad394963d4a7e17dfc07ff86, scope: "bản 2: T1–T7, phạm vi tất cả/chỉ định, kiểm tra ✓/✗, lọc tiếp, ngoài phạm vi", status: valid}
+  - {gate: G1, date: 2026-12-09, cycle: 1, artifact: docs/domain.md, sha256: 4f6d4cf121c6d08e299e1fbbff56b366e5370b317b112733e392638d5aee5406, scope: "bản 2: thuật ngữ phạm vi/kiểm tra/lọc tiếp/số tag", status: valid}
+  - {gate: G1, date: 2026-12-09, cycle: 1, artifact: docs/architecture.md, sha256: 1071de611fc3c4e2578cf2aa3e57e513c81ddb25d5e35e21b6fbeb4a8dd96a3b, scope: "bản 2: scan 1 lần, model chung, dùng lại verifyFetchInTab, kiểm tra là cột", status: valid}
+  - {gate: G1b, date: 2026-12-09, cycle: 1, artifact: docs/ui-spec.md, sha256: 34ef021613f891e744bb4dba9bf66c2a936be6351818e8536f8c626be09b0968, scope: "demo C, 100% tiếng Anh, màn hình/luồng/hệ thống thiết kế/dễ đọc; Verify giữ nguyên", status: valid}
+  - {gate: G2, date: 2026-12-09, cycle: 1, artifact: docs/plan.md, sha256: e82ecc07d3e44b767ad3c166bc4bb73b160ee18ad921892bb1f2587aa8dc498c, scope: "T1–T6, file đọc/sửa/không đụng, tiêu chí, không asset, D1 = làm", status: valid}
+  - {gate: G2b, date: 2026-12-09, cycle: 1, artifact: docs/prompts/, sha256: 5befc23d9548963e636f9fe10bbd45cb644140d017c4ba3c9f78b719e5853559, scope: "code-T1..T5, qa-T6 khớp plan e82ecc07", status: valid}
+  - {gate: G4, date: 2026-12-09, cycle: 1, artifact: docs/qa-report.md, sha256: 0080c921306e2e52b08cd31900ea2ae2dbed6cd12df34accf8525626c10d9005, scope: "ScanTag v4.0 (ScantagExt sha a96f27689b20fd69…) — commit + push lên GitHub", status: valid}
 
-prompts_from_plan_sha256: null
+prompts_from_plan_sha256: e82ecc07d3e44b767ad3c166bc4bb73b160ee18ad921892bb1f2587aa8dc498c
 decisions:
   - {date: 2026-12-09, text: "Giữ nguyên phần scan và chụp evidence; làm mới bước công dụng (3 cách xem + lọc lần 2 + output gọn)", by: user}
   - {date: 2026-12-09, text: "'status' = dòng State trên trang shard; cần lọc theo State", by: user}
   - {date: 2026-12-09, text: "Làm gọn cả báo cáo PNG và popup; giữ quy tắc tên file", by: user}
   - {date: 2026-12-09, text: "Đồng ý dựng khung dự án; giải nén zip vào ScantagExt/, giữ zip làm bản gốc", by: user}
   - {date: 2026-12-09, text: "Đề xuất: scan một lần, lọc trong popup", by: claude-assumption}
-open_questions:
-  - "Tab Verify: giữ / bỏ / để sau?"
-  - "Lọc lần 2 gồm: tag ALL/ANY, thêm KHÔNG có tag, thêm State?"
-  - "git init: có / không?"
+  - {date: 2026-12-09, text: "Lọc lần 2 gồm: tag ALL/ANY, KHÔNG có tag, theo State", by: user}
+  - {date: 2026-12-09, text: "git init + commit bản gốc v3.7 (4a3b002)", by: user}
+  - {date: 2026-12-09, text: "Tab Verify giữ nguyên, không sửa", by: user}
+  - {date: 2026-12-09, text: "G1 duyệt; người dùng yêu cầu xem demo giao diện popup và báo cáo PNG trước khi làm", by: user}
+  - {date: 2026-12-09, text: "Design: bỏ lượt hỏi giao diện vì người dùng muốn xem demo ngay; mặc định giữ màu/font hiện tại, popup 420px, không thư viện UI", by: claude-assumption}
+  - {date: 2026-12-09, text: "Yêu cầu bổ sung: shard chỉ định, đếm số tag, kiểm tra tag có trong shard (không ẩn shard ✗), tìm shard có tag rồi kiểm tra thêm tag khác → analysis bản 2, G1 needs_review", by: user}
+  - {date: 2026-12-09, text: "G1 bản 2 duyệt", by: user}
+  - {date: 2026-12-09, text: "Chốt demo C; toàn bộ UI và báo cáo PNG bằng tiếng Anh, không tiếng Việt", by: user}
+  - {date: 2026-12-09, text: "G1b duyệt", by: user}
+  - {date: 2026-12-09, text: "G2 duyệt; D1 = làm (scope All dùng listShardsInTab + verifyFetchInTab, bỏ scanInTab)", by: user}
+  - {date: 2026-12-09, text: "G2b duyệt", by: user}
+  - {date: 2026-12-09, text: "G4 duyệt: tạo git và đẩy lên GitHub (v4.0)", by: user}
+open_questions: []
 artifacts:
   - {path: docs/analysis.md, phase: analyze}
   - {path: docs/domain.md, phase: analyze}
   - {path: docs/architecture.md, phase: analyze}
-context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md]
-current_task: "Analyze: chờ trả lời câu hỏi mở rồi trình G1"
-next_task: "Trình G1"
-last_verification: null
+  - {path: docs/design/demo-a/index.html, phase: design}
+  - {path: docs/design/demo-b/index.html, phase: design}
+  - {path: docs/design/demo-c/index.html, phase: design}
+  - {path: docs/ui-spec.md, phase: design}
+  - {path: docs/plan.md, phase: plan}
+  - {path: docs/prompts/, phase: plan}
+  - {path: docs/reports/review-1.md, phase: review}
+  - {path: docs/reports/review-2.md, phase: review}
+  - {path: docs/qa-report.md, phase: qa}
+context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md, docs/ui-spec.md, docs/plan.md]
+current_task: "Deploy: commit v4.0, tạo repo GitHub, push"
+next_task: "Sau G2b: Code T1 → T2, T3 → T4 → T5 → QA T6"
+last_verification: {date: 2026-12-09, command: "demo C trong Browser pane: chạy T3–T6, thêm kiểm tra State, scan có tiến trình", result: "đúng như analysis bản 2; chưa xem trong Chrome của người dùng"}
 updated: 2026-12-09
 ---
 
 ## Tóm tắt cho người đọc
 
-- **Giai đoạn / trạng thái hiện tại:** Analyze, đang hỏi (G0).
-- **Đang chờ:** người dùng trả lời 3 câu hỏi mở trong `docs/analysis.md`.
-- **Hành động tiếp theo:** Claude cập nhật analysis rồi trình G1.
+- **Giai đoạn / trạng thái hiện tại:** Code.
+- **Đang chờ:** người dùng chọn tên repo / chế độ riêng tư trước khi push.
+- **Hành động tiếp theo:** duyệt G2b → Claude code T1–T5 → Review → QA.
 
 ## Nhật ký bàn giao
+
+### 2026-12-09 — QA
+1. Giai đoạn vừa làm: QA T6.
+2. Đầu vào và phiên bản artifact: ScantagExt/ RC sha256 a96f27689b20fd691b337eaf2f2009abc6a9e0c63345c94a39db6827f7ecfe48.
+3. Việc đã làm: người dùng chạy Q1–Q13 trên Chrome thật, báo "pass hết"; ghi docs/qa-report.md.
+4. File đã tạo/sửa: docs/qa-report.md.
+5. Lệnh đã chạy và kết quả thực tế: phần tự động PASS (xem qa-report); phần tay do người dùng chạy.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: F7, N3, nit còn mở; chưa commit.
+8. Trạng thái workflow sau khi kết thúc: qa awaiting_human_approval, gate G4.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt G4 (nêu phiên bản + môi trường) / từ chối.
+
+### 2026-12-09 — Review 2 + QA (phần Claude)
+1. Giai đoạn vừa làm: Review lại vòng sửa 1, vá N1/N2, QA phần tự động.
+2. Đầu vào và phiên bản artifact: review-2.md (F1, F2, F3, F5, F8, F9 đã sửa; N1 minor, N2/N3 nit).
+3. Việc đã làm: chặn Scan/Rescan chồng nhau (N1, N2); ghi docs/qa-report.md.
+4. File đã tạo/sửa: ScantagExt/scantag.ui.js, docs/qa-report.md.
+5. Lệnh đã chạy và kết quả thực tế: test ok, node --check ok, giả lập: 3 lần Rescan/Scan → 1 lệnh gửi.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: Q1–Q13 cần Chrome thật; F4, F6, F7, N3 còn mở.
+8. Trạng thái workflow sau khi kết thúc: qa in_progress.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: chạy QA, gửi kết quả → Claude ghi qa-report → G4.
+
+### 2026-12-09 — Code, vòng sửa 1
+1. Giai đoạn vừa làm: Code (sửa finding review-1), người dùng duyệt "Sửa luôn".
+2. Đầu vào và phiên bản artifact: docs/reports/review-1.md.
+3. Việc đã làm: F1 env lấy từ host, không dùng ô Env label ở tab Scan; F2 popup chờ ST_SCAN và coi trạng thái cũ là stale tới khi run.at mới (khoá nút, poll); F3 hiện lý do đọc lỗi ("could not read (HTTP 500)"); F5 scan mới xoá st_scan cũ; F8 báo lỗi khi không có State; F9 nút "‹ Back to result". Chưa sửa F4, F6, F7, nit (để QA).
+4. File đã tạo/sửa: ScantagExt/scantag.ui.js, scantag.report.js, popup.css.
+5. Lệnh đã chạy và kết quả thực tế: node tests/match.test.js ok; node --check 4 file ok; regex tiếng Việt 0; trang giả lập có service worker giả: env gửi đúng "design4" dù ô label "OLDENV", nút Scan khoá trong lúc scan, banner "Scanning… 2/3", kết quả mới hiện, Back to result chạy, State rỗng báo lỗi, hàng HTTP 500 hiện lý do.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: F4, F6, F7 chờ QA trên Chrome thật.
+8. Trạng thái workflow sau khi kết thúc: review lại (review-2).
+9. Ai hành động tiếp: Claude (subagent review).
+10. Hành động kế tiếp hợp lệ: review-2 → QA T6.
+
+### 2026-12-09 — Review 1
+1. Giai đoạn vừa làm: Review độc lập (subagent, chỉ đọc + ghi báo cáo).
+2. Đầu vào và phiên bản artifact: diff 4a3b002..working tree, analysis/architecture/ui-spec/plan, prompts T1–T5.
+3. Việc đã làm: kiểm tiêu chí từng task, phạm vi file, escape, API, test.
+4. File đã tạo/sửa: docs/reports/review-1.md.
+5. Lệnh đã chạy và kết quả thực tế: node --check, node tests/match.test.js → ok; diff file cấm sửa rỗng.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: 2 major (F1 env label cũ, F2 race khi gửi ST_SCAN), 8 minor, 5 nit; chưa chạy Chrome thật.
+8. Trạng thái workflow sau khi kết thúc: review completed, có major trong phạm vi → vòng sửa Code 1.
+9. Ai hành động tiếp: người dùng xác nhận vòng sửa.
+10. Hành động kế tiếp hợp lệ: sửa F1, F2 (+ minor rẻ) → review lại → QA T6.
+
+### 2026-12-09 — Code
+1. Giai đoạn vừa làm: Code T1–T5.
+2. Đầu vào và phiên bản artifact: plan.md e82ecc07…, prompts 5befc23d… (G2b valid).
+3. Việc đã làm: T1 logic + test; T2 doScan theo phạm vi (D1, xoá scanInTab, st_scan); T3 PNG mới; T4 tab Scan shard + CSS (xoá class Search cũ không dùng); T5 manifest 4.0.
+4. File đã tạo/sửa: ScantagExt/{scantag.match.js, background.js, scantag.report.js, scantag.ui.js, popup.css, manifest.json}, tests/match.test.js.
+5. Lệnh đã chạy và kết quả thực tế: node tests/match.test.js → ok; node --check 4 file → ok; regex tiếng Việt → 0; grep scanInTab/st_model/buildResult → không còn; git diff --stat chỉ 6 file trong plan. Thử popup + PNG bằng trang giả lập chrome API trong browser pane: thêm check, refine, State, NOT, Save PNG (tên design4_titans+bp-global+slb-mapv4.png), Capture (hl ok/bad đúng), Specific rỗng báo lỗi, ST_SCAN đúng payload, tab Verify hiển thị như cũ.
+6. Quyết định/giả định mới: renderReportCanvas({scan, view}); đổi view thì đóng khung Capture; bấm Scan bỏ qua kết quả cũ tới khi có kết quả mới.
+7. Blockers, rủi ro, việc chưa làm: chưa chạy trên Chrome thật/env thật (T6); phân trang /admin, chiều cao canvas env lớn chưa đo.
+8. Trạng thái workflow sau khi kết thúc: code completed, review in_progress.
+9. Ai hành động tiếp: Claude (review subagent).
+10. Hành động kế tiếp hợp lệ: review → QA T6.
+
+### 2026-12-09 — Plan bước 2
+1. Giai đoạn vừa làm: Plan, sinh prompt.
+2. Đầu vào và phiên bản artifact: plan.md e82ecc07… (G2 valid, có D1).
+3. Việc đã làm: 5 prompt code (T1–T5) + 1 prompt QA (T6) theo khung 10 mục; đối chiếu với plan, sửa T3/T4 để giữ API renderReportCanvas(data) như plan.
+4. File đã tạo/sửa: `docs/prompts/code-T1..T5.md`, `docs/prompts/qa-T6.md`.
+5. Lệnh đã chạy và kết quả thực tế: shasum plan.md (khớp G2).
+6. Quyết định/giả định mới: dữ liệu scan lưu `st_scan`, trạng thái xem `st_view`; đọc trang theo lô 10; ô Env label ẩn ở tab Scan nhưng giữ thẻ cho Verify.
+7. Blockers, rủi ro, việc chưa làm: chưa code.
+8. Trạng thái workflow sau khi kết thúc: plan awaiting_human_approval, gate G2b.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt G2b / yêu cầu sửa prompt.
+
+### 2026-12-09 — Plan bước 1
+1. Giai đoạn vừa làm: Plan bước 1.
+2. Đầu vào và phiên bản artifact: G1 bản 2 + G1b (ui-spec 34ef0216…), hash khớp.
+3. Việc đã làm: chia 6 task T1–T6, executor, skill, file đọc/sửa/không đụng, tiêu chí, test; danh mục asset (không có); điểm quyết định D1.
+4. File đã tạo/sửa: `docs/plan.md`.
+5. Lệnh đã chạy và kết quả thực tế: shasum các tài liệu đã duyệt (khớp); `node -v` = v24.21.0.
+6. Quyết định/giả định mới: D1 mặc định không làm cho tới khi người dùng chọn.
+7. Blockers, rủi ro, việc chưa làm: D1 chờ chọn; chưa viết prompt (đúng quy trình).
+8. Trạng thái workflow sau khi kết thúc: plan awaiting_human_approval, gate G2.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt G2 (kèm D1) / yêu cầu sửa plan.
+
+### 2026-12-09 — Design (chốt, chờ G1b)
+1. Giai đoạn vừa làm: Design.
+2. Đầu vào và phiên bản artifact: demo C, G1 bản 2.
+3. Việc đã làm: chuyển demo C sang tiếng Anh; viết `docs/ui-spec.md` (8 mục).
+4. File đã tạo/sửa: `docs/design/demo-c/index.html`, `docs/ui-spec.md`.
+5. Lệnh đã chạy và kết quả thực tế: mở demo C bản tiếng Anh trong Browser pane, chạy T6 + khung Add check — hiển thị đúng.
+6. Quyết định/giả định mới: UI + PNG 100% tiếng Anh (user); "Rescan" giữ các bậc và check (Claude).
+7. Blockers, rủi ro, việc chưa làm: chưa hỏi giữ/xoá demo A/B (mặc định giữ).
+8. Trạng thái workflow sau khi kết thúc: design awaiting_human_approval, gate G1b.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt G1b / yêu cầu sửa ui-spec.
+
+### 2026-12-09 — Design (vòng 2, demo C)
+1. Giai đoạn vừa làm: Design.
+2. Đầu vào và phiên bản artifact: G1 bản 2 (analysis a2c92c04…, domain 4f6d4cf1…, architecture 1071de61…).
+3. Việc đã làm: demo C (ghép A+B theo mô hình Phạm vi · Kiểm tra · Lọc tiếp), nút chạy nhanh T3–T6, báo cáo PNG mô phỏng dạng bảng có cột ✓/✗ và Số tag.
+4. File đã tạo/sửa: `docs/design/demo-c/index.html`.
+5. Lệnh đã chạy và kết quả thực tế: chạy T3 (4 shard, có shard không tag và shard không tồn tại), T4 (2/3), T5 (9/14), T6 (6/9), thêm kiểm tra State — kết quả đúng với dữ liệu giả.
+6. Quyết định/giả định mới: chỉ làm 1 demo cho bản 2 (A/B đã là 2 hướng khám phá), lệch playbook "2–3 demo".
+7. Blockers, rủi ro, việc chưa làm: chưa có ui-spec.md.
+8. Trạng thái workflow sau khi kết thúc: design in_progress.
+9. Ai hành động tiếp: người dùng xem demo C.
+10. Hành động kế tiếp hợp lệ: chốt demo C / yêu cầu sửa → ui-spec.md → G1b.
+
+### 2026-12-09 — Analyze (bản 2, quay lại từ Design)
+1. Giai đoạn vừa làm: Analyze, xử lý yêu cầu bổ sung.
+2. Đầu vào và phiên bản artifact: analysis/domain/architecture bản 1 (đã duyệt G1), yêu cầu mới của người dùng.
+3. Việc đã làm: thêm 7 tình huống dùng T1–T7; mô hình Phạm vi (tất cả / chỉ định) + Kiểm tra ✓/✗ + Lọc tiếp; cột Số tag; dùng lại verifyFetchInTab cho shard chỉ định.
+4. File đã tạo/sửa: `docs/analysis.md`, `docs/domain.md`, `docs/architecture.md`.
+5. Lệnh đã chạy và kết quả thực tế: chỉ sửa tài liệu, tính hash.
+6. Quyết định/giả định mới: phạm vi chỉ định luôn hiện đủ shard; phạm vi tất cả mặc định chỉ hiện shard khớp.
+7. Blockers, rủi ro, việc chưa làm: demo A/B cũ chưa có phạm vi chỉ định (giữ làm tham chiếu, chưa xóa).
+8. Trạng thái workflow sau khi kết thúc: analyze awaiting_human_approval, gate G1, approvals G1 needs_review, design not_started.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt lại G1 / yêu cầu sửa.
+
+### 2026-12-09 — Design (vòng 1, chưa xong)
+1. Giai đoạn vừa làm: Design, dựng demo.
+2. Đầu vào và phiên bản artifact: G1 đã duyệt (hash trong approvals).
+3. Việc đã làm: 2 demo độc lập (HTML thuần, dữ liệu giả): A "chọn chức năng trước", B "scan trước, lọc sau"; mỗi demo có popup 420px và báo cáo PNG mô phỏng.
+4. File đã tạo/sửa: `docs/design/demo-a/index.html`, `docs/design/demo-b/index.html`.
+5. Lệnh đã chạy và kết quả thực tế: mở cả hai trong Browser pane, chạy scan giả, lọc NOT/State, lỗi chưa đăng nhập — hiển thị đúng. Chưa mở trong Chrome của người dùng.
+6. Quyết định/giả định mới: bỏ lượt hỏi giao diện (người dùng muốn xem demo ngay), giữ màu hiện tại.
+7. Blockers, rủi ro, việc chưa làm: chưa có ui-spec.md; báo cáo trong demo là HTML mô phỏng, bản thật vẽ canvas.
+8. Trạng thái workflow sau khi kết thúc: design in_progress.
+9. Ai hành động tiếp: người dùng chọn A / B / trộn.
+10. Hành động kế tiếp hợp lệ: chọn hoặc yêu cầu sửa demo → Claude viết ui-spec.md → G1b.
+
+### 2026-12-09 — Analyze
+1. Giai đoạn vừa làm: Analyze.
+2. Đầu vào và phiên bản artifact: code v3.7 (commit 4a3b002), trả lời của người dùng.
+3. Việc đã làm: chốt 3 cách xem, lọc State, lọc lần 2 (ALL/ANY, KHÔNG có tag, State), output gọn, giữ Verify.
+4. File đã tạo/sửa: `docs/analysis.md`, `docs/domain.md`, `docs/architecture.md`.
+5. Lệnh đã chạy và kết quả thực tế: chưa chạy extension.
+6. Quyết định/giả định mới: làm gọn popup chỉ áp cho phần Scan [GIẢ ĐỊNH].
+7. Blockers, rủi ro, việc chưa làm: `/admin` phân trang? giới hạn chiều cao canvas — kiểm ở QA.
+8. Trạng thái workflow sau khi kết thúc: analyze awaiting_human_approval, gate G1.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt G1 / yêu cầu sửa.
 
 ### 2026-12-09 — Prepare
 1. Giai đoạn vừa làm: Prepare.
