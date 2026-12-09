@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ScanTag \u2014 KM Shard Tag Scanner",
-  "version": "4.1",
+  "version": "4.2",
   "description": "Scan all or specific KM shards: state, tags, has/NOT/State checks, refine, compact PNG report, evidence capture, verify vs ticket.",
   "permissions": [
     "scripting",

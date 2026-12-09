@@ -62,3 +62,26 @@ F4 (Q13), F6 (Q11), F7 (bảng PNG tràn khi ≥9 check — hiếm), các nit F1
 | U4 | Bấm Download | Tải `ScanTag-main.zip`; banner đổi sang hướng dẫn + Reload | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
 | U5 | Trả `"version": "4.1"` → bấm Reload trong popup | Banner và chữ NEW biến mất | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
 | U6 | Hồi quy nhanh: Scan + Capture 1 shard + Verify Preview | Như trước | PASS (người dùng xác nhận 2026-12-09, không kèm file) |
+
+---
+
+# QA chu trình 3 — C3 (chặn dùng khi lệch version), v4.2
+
+## Phần Claude (đã chạy)
+| Kiểm tra | Kết quả |
+|---|---|
+| `node tests/match.test.js`, `node --check scantag.ui.js` | PASS |
+| Giả lập: GitHub mới hơn → chặn; bằng → dùng được; lỗi mạng + chưa biết → dùng được; lỗi mạng + đã biết mới hơn → chặn; GitHub về bằng → mở | PASS |
+| Giả lập: Check again có phản hồi (còn mới hơn / không kết nối được / mở khoá); Download lỗi báo trên thẻ; tải xong giữ hướng dẫn; Reload | PASS |
+| Review độc lập docs/reports/review-4.md: không blocker/major; F1, F3 đã sửa; F2 (đua hiếm), F4 (đúng thiết kế) để nguyên | — |
+
+## Phần người dùng (Chrome thật; GitHub hiện là 4.1)
+| # | Bước | Kỳ vọng | Kết quả |
+|---|---|---|---|
+| V1 | `chrome://extensions` → Reload ScanTag | Popup `ScanTag v4.2`, dùng bình thường | Người dùng đã chạy, yêu cầu push (2026-12-09); không báo FAIL, không kèm chi tiết từng mục |
+| V2 | Sửa tạm `"version": "4.0"` trong `ScantagExt/manifest.json` → Reload → mở popup | Chỉ còn thẻ `Update required` (v4.1 is available. You have v4.0.), không thấy Scan/Verify | Người dùng đã chạy, yêu cầu push (2026-12-09); không báo FAIL, không kèm chi tiết từng mục |
+| V3 | Bấm Check again | `Checked: v4.1 is still the newest version.`, vẫn bị chặn | Người dùng đã chạy, yêu cầu push (2026-12-09); không báo FAIL, không kèm chi tiết từng mục |
+| V4 | Bấm Download | Tải `ScanTag-main.zip`, thẻ hiện hướng dẫn + Reload | Người dùng đã chạy, yêu cầu push (2026-12-09); không báo FAIL, không kèm chi tiết từng mục |
+| V5 | Trả `"version": "4.2"` → bấm Reload trên thẻ | Mở khoá, dùng bình thường | Người dùng đã chạy, yêu cầu push (2026-12-09); không báo FAIL, không kèm chi tiết từng mục |
+| V6 | Tắt mạng → mở popup | Vẫn dùng được (không chặn khi không kiểm tra được) | Người dùng đã chạy, yêu cầu push (2026-12-09); không báo FAIL, không kèm chi tiết từng mục |
+| V7 | Hồi quy nhanh: Scan + Save PNG + Verify Preview | Như trước | Người dùng đã chạy, yêu cầu push (2026-12-09); không báo FAIL, không kèm chi tiết từng mục |

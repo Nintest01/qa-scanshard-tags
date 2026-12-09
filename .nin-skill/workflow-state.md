@@ -2,11 +2,11 @@
 project: "qa-scanshard-tags (ScanTag)"
 project_type: "khác"     # Chrome extension MV3 (công cụ QA nội bộ)
 phase: maintain
-status: completed
+status: in_progress
 gate: null
 blocked_reason: null
-cycle: 2
-change_ref: null
+cycle: 3
+change_ref: docs/changes/C3-version-gate.md
 fix_rounds: 0
 release_ref: null
 
@@ -36,6 +36,8 @@ approvals:
   - {gate: G2, date: 2026-12-09, cycle: 2, artifact: docs/changes/C2-icon-update-check.md, sha256: 559a6743606159d4fce9bad588e75e6b496ace996ae069f40d7cfd3b31e6d614, scope: "C2 icon mới + báo bản mới (v4.1), gộp C1", status: valid}
   - {gate: G4, date: 2026-12-09, cycle: 2, artifact: docs/qa-report.md, sha256: 58b6fadb1a9f50d50324028b4aab1ef79085068c09d62374daffb97f593ba7bb, scope: "ScanTag v4.1 — commit + push GitHub main (public)", status: valid}
   - {gate: G5, date: 2026-12-09, cycle: 2, artifact: docs/reports/deploy-2.md, scope: "Hoàn tất chu trình 2: ScanTag v4.1 (commit 95980b0)", status: valid}
+  - {gate: G2, date: 2026-12-09, cycle: 3, artifact: docs/changes/C3-version-gate.md, sha256: 6a58618da9ac52d26be4c6ad804495bdf4467f6c5d955a64e28f5150687cc9b2, scope: "C3 chặn dùng khi lệch version (v4.2)", status: valid}
+  - {gate: G4, date: 2026-12-09, cycle: 3, artifact: docs/qa-report.md, sha256: 4113e3868b384cf65fa1e4c4f283637a2760964053f46095fc8877ab9eda52d2, scope: "ScanTag v4.2 — push GitHub main (người dùng: push)", status: valid}
 
 prompts_from_plan_sha256: e82ecc07d3e44b767ad3c166bc4bb73b160ee18ad921892bb1f2587aa8dc498c
 decisions:
@@ -59,6 +61,7 @@ decisions:
   - {date: 2026-12-09, text: "G5 duyệt: hoàn tất v4.0", by: user}
   - {date: 2026-12-09, text: "C2 QA U1–U6 PASS, G4: push 4.1", by: user}
   - {date: 2026-12-09, text: "G5 chu trình 2 duyệt: v4.1 hoàn tất", by: user}
+  - {date: 2026-12-09, text: "C3: người dùng chạy QA V1–V7 rồi yêu cầu push 4.2", by: user}
 open_questions: []
 artifacts:
   - {path: docs/analysis.md, phase: analyze}
@@ -75,7 +78,7 @@ artifacts:
   - {path: docs/qa-report.md, phase: qa}
   - {path: docs/reports/deploy-1.md, phase: deploy}
 context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md, docs/ui-spec.md, docs/plan.md]
-current_task: null
+current_task: "C3 Deploy: push 4.2"
 next_task: "Maintain: chờ thay đổi mới (tồn đọng F7, N3, nit review-3)"
 last_verification: {date: 2026-12-09, command: "demo C trong Browser pane: chạy T3–T6, thêm kiểm tra State, scan có tiến trình", result: "đúng như analysis bản 2; chưa xem trong Chrome của người dùng"}
 updated: 2026-12-09
@@ -84,10 +87,34 @@ updated: 2026-12-09
 ## Tóm tắt cho người đọc
 
 - **Giai đoạn / trạng thái hiện tại:** Maintain, v4.1 hoàn tất.
-- **Đang chờ:** không.
+- **Đang chờ:** người dùng chạy QA chu trình 3 (V1–V7).
 - **Hành động tiếp theo:** /vc kèm yêu cầu thay đổi mới (tồn đọng: F7, N3, nit).
 
 ## Nhật ký bàn giao
+
+### 2026-12-09 — Review 4 + sửa + QA C3 (phần Claude)
+1. Giai đoạn vừa làm: Review C3, sửa, QA tự động.
+2. Đầu vào và phiên bản artifact: review-4.md.
+3. Việc đã làm: F1 Check again có phản hồi; F3 thêm Check again ở thẻ đã tải. F2/F4 để nguyên.
+4. File đã tạo/sửa: scantag.ui.js, docs/qa-report.md.
+5. Lệnh đã chạy và kết quả thực tế: test ok; giả lập Check again: 3 trường hợp đúng.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: V1–V7 trên Chrome thật; chưa commit/push.
+8. Trạng thái workflow sau khi kết thúc: QA chờ người dùng.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: chạy V1–V7 → G4 → push 4.2.
+
+### 2026-12-09 — Code C3 (chặn dùng khi lệch version, v4.2)
+1. Giai đoạn vừa làm: Code chu trình 3 (G2 C3 valid).
+2. Đầu vào và phiên bản artifact: docs/changes/C3-version-gate.md 6a58618d….
+3. Việc đã làm: thay banner C2 bằng màn hình chặn "Update required" (Download / Download again / Check again / Reload), kiểm tra GitHub mỗi lần mở popup, bỏ Later; class st-gated ẩn mọi phần khác; manifest 4.2; README.
+4. File đã tạo/sửa: ScantagExt/{scantag.ui.js, popup.css, manifest.json}, README.md. background.js không đổi.
+5. Lệnh đã chạy và kết quả thực tế: test ok; node --check ok; giả lập: GitHub mới hơn → chặn; bằng → dùng được; lỗi mạng + chưa biết → dùng được; lỗi mạng + đã biết mới hơn → chặn; cache mới hơn nhưng GitHub về bằng → mở; Check again gửi 1 lần kiểm tra; Download lỗi báo lỗi; tải xong giữ hướng dẫn khi mở lại; Reload gọi runtime.reload.
+6. Quyết định/giả định mới: không.
+7. Blockers, rủi ro, việc chưa làm: chưa chạy Chrome thật; user 4.1 chỉ thấy banner Later với 4.2.
+8. Trạng thái workflow sau khi kết thúc: review.
+9. Ai hành động tiếp: Claude (review subagent).
+10. Hành động kế tiếp hợp lệ: review-4 → QA người dùng → G4 → push 4.2.
 
 ### 2026-12-09 — G5 chu trình 2
 1. Giai đoạn vừa làm: G5, đóng chu trình 2 (v4.1).

@@ -1,5 +1,5 @@
 /*
- * scantag.ui.js — popup UI (v4.1).
+ * scantag.ui.js — popup UI (v4.2).
  * Tab "Scan shard": Scope (all / specific shards) -> Scan (service worker) -> Result with
  * ✓/✗ checks, Refine steps, PNG report and evidence capture. Tab "Verify shards" is
  * driven by scantag.verifyui.js (unchanged).
@@ -426,40 +426,49 @@ window.ScanTag = (function () {
     });
     results.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "st-cv") { e.preventDefault(); addCheck(); } });
 
-    // ---------- update banner (st_update is written by the service worker's checkUpdate) ----------
+    // ---------- version gate (st_update is written by the service worker's checkUpdate) ----------
+    // Checked on every popup open. Older than GitHub main -> the whole tool is replaced by "Update required".
+    // A failed check never blocks (offline must not stop the team), unless a newer version was already known.
     var UPDATE_ZIP = "https://github.com/Nintest01/qa-scanshard-tags/archive/refs/heads/main.zip";
-    var curVer = chrome.runtime.getManifest().version, upd = null, updBox = $("#st-update");
+    var curVer = chrome.runtime.getManifest().version, upd = null, updBox = $("#st-update"), updMsg = "";
     var hdr = document.querySelector(".hdr"); if (hdr) hdr.textContent = "ScanTag v" + curVer;
     function renderUpdate() {
-      var newer = !!(upd && upd.latest && M.cmpVersion(upd.latest, curVer) > 0);
-      var snoozed = newer && upd.snoozeVer === upd.latest && Date.now() < (upd.snoozeUntil || 0);
-      var updDownloaded = newer && upd.downloadedVer === upd.latest; // kept in st_update across popup closes
-      var show = newer && (updDownloaded || !snoozed);
-      updBox.classList.toggle("hide", !show);
-      if (!show) return;
-      updBox.innerHTML = updDownloaded
-        ? '<div class="utitle">Downloaded ScanTag-main.zip</div>' +
-          "<div>1. Unzip it. 2. Copy its <code>ScantagExt</code> folder over your current <code>ScantagExt</code> folder. 3. Click Reload.</div>" +
-          '<div class="ubtns"><button class="st-btn st-primary st-sm" data-u="reload">Reload</button></div>'
-        : '<div class="utitle">Update available: v' + esc(upd.latest) + " (you have v" + esc(curVer) + ")</div>" +
-          '<div class="ubtns"><button class="st-btn st-primary st-sm" data-u="dl">Download</button><button class="st-btn st-sm" data-u="later">Later</button></div>';
+      var blocked = !!(upd && upd.latest && M.cmpVersion(upd.latest, curVer) > 0);
+      mount.classList.toggle("st-gated", blocked);
+      updBox.classList.toggle("hide", !blocked);
+      if (!blocked) return;
+      var downloaded = upd.downloadedVer === upd.latest; // kept in st_update across popup closes
+      updBox.innerHTML = '<div class="utitle">Update required</div>' +
+        "<div>ScanTag v" + esc(upd.latest) + " is available. You have v" + esc(curVer) + ".</div>" +
+        (downloaded
+          ? "<div class=\"usteps\">Downloaded ScanTag-main.zip.<br>1. Unzip it.<br>2. Copy its <code>ScantagExt</code> folder over your current <code>ScantagExt</code> folder.<br>3. Click Reload.</div>" +
+            '<div class="ubtns"><button class="st-btn st-primary st-sm" data-u="reload">Reload</button><button class="st-btn st-sm" data-u="dl">Download again</button><button class="st-btn st-sm" data-u="check">Check again</button></div>'
+          : "<div>Download the new version to keep using ScanTag.</div>" +
+            '<div class="ubtns"><button class="st-btn st-primary st-sm" data-u="dl">Download</button><button class="st-btn st-sm" data-u="check">Check again</button></div>') +
+        (updMsg ? '<div class="umsg">' + esc(updMsg) + "</div>" : "");
+    }
+    function checkNow(feedback) {
+      return chrome.runtime.sendMessage({ type: "ST_CHECK_UPDATE" })
+        .then(function (u) { if (u) upd = u; return !!u && !u.error; }, function () { return false; })
+        .then(function (ok) {
+          if (feedback) updMsg = !ok ? "Could not reach GitHub. Try again later." : "Checked: v" + upd.latest + " is still the newest version.";
+          renderUpdate(); updMsg = "";
+        });
     }
     updBox.addEventListener("click", function (e) {
       var b = e.target.closest("[data-u]"); if (!b) return;
       var act = b.getAttribute("data-u");
+      updMsg = "";
       if (act === "dl") {
         chrome.downloads.download({ url: UPDATE_ZIP, filename: "ScanTag-main.zip", conflictAction: "uniquify", saveAs: false })
           .then(function () { upd.downloadedVer = upd.latest; chrome.storage.local.set({ st_update: upd }); renderUpdate(); })
-          .catch(function (e) { setStatus("Download failed: " + ((e && e.message) || e), "err"); });
-      } else if (act === "later") {
-        upd.snoozeVer = upd.latest; upd.snoozeUntil = Date.now() + 24 * 3600 * 1000;
-        chrome.storage.local.set({ st_update: upd }); renderUpdate();
-      } else if (act === "reload") chrome.runtime.reload();
+          .catch(function (err) { updMsg = "Download failed: " + ((err && err.message) || err); renderUpdate(); });
+      } else if (act === "check") { updMsg = "Checking\u2026"; renderUpdate(); checkNow(true); }
+      else if (act === "reload") chrome.runtime.reload();
     });
     chrome.storage.local.get("st_update").then(function (o) {
-      upd = o && o.st_update; renderUpdate();
-      if (!upd || Date.now() - (upd.checkedAt || 0) > 6 * 3600 * 1000)
-        chrome.runtime.sendMessage({ type: "ST_CHECK_UPDATE" }).then(function (u) { if (u) { upd = u; renderUpdate(); } }).catch(function () {});
+      upd = o && o.st_update; renderUpdate(); // a newer version already known -> blocked at once
+      checkNow();                              // then always re-check GitHub
     });
 
     // ---------- Verify tab ----------
