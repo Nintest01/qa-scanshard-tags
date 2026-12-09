@@ -2,8 +2,8 @@
 project: "qa-scanshard-tags (ScanTag)"
 project_type: "khác"     # Chrome extension MV3 (công cụ QA nội bộ)
 phase: maintain
-status: in_progress
-gate: null
+status: awaiting_human_approval
+gate: G5
 blocked_reason: null
 cycle: 3
 change_ref: docs/changes/C3-version-gate.md
@@ -78,7 +78,7 @@ artifacts:
   - {path: docs/qa-report.md, phase: qa}
   - {path: docs/reports/deploy-1.md, phase: deploy}
 context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md, docs/ui-spec.md, docs/plan.md]
-current_task: "C3 Deploy: push 4.2"
+current_task: "Chờ G5 chu trình 3"
 next_task: "Maintain: chờ thay đổi mới (tồn đọng F7, N3, nit review-3)"
 last_verification: {date: 2026-12-09, command: "demo C trong Browser pane: chạy T3–T6, thêm kiểm tra State, scan có tiến trình", result: "đúng như analysis bản 2; chưa xem trong Chrome của người dùng"}
 updated: 2026-12-09
@@ -87,10 +87,22 @@ updated: 2026-12-09
 ## Tóm tắt cho người đọc
 
 - **Giai đoạn / trạng thái hiện tại:** Maintain, v4.1 hoàn tất.
-- **Đang chờ:** người dùng chạy QA chu trình 3 (V1–V7).
+- **Đang chờ:** G5 chu trình 3 (v4.2 đã lên GitHub).
 - **Hành động tiếp theo:** /vc kèm yêu cầu thay đổi mới (tồn đọng: F7, N3, nit).
 
 ## Nhật ký bàn giao
+
+### 2026-12-09 — Deploy chu trình 3 (v4.2)
+1. Giai đoạn vừa làm: QA (người dùng chạy, yêu cầu push) → G4 → Deploy.
+2. Đầu vào và phiên bản artifact: commit 8337f17.
+3. Việc đã làm: commit + push v4.2; deploy-3.md.
+4. File đã tạo/sửa: docs/reports/deploy-3.md, qa-report.md, state.
+5. Lệnh đã chạy và kết quả thực tế: ls-remote = 8337f17; raw manifest 4.2; checkUpdate thật: 4.2 không báo, 4.1 NEW.
+6. Quyết định/giả định mới: kết quả QA V1–V7 ghi theo lời người dùng (không chi tiết từng mục).
+7. Blockers, rủi ro, việc chưa làm: F2 (đua hiếm, review-4).
+8. Trạng thái workflow sau khi kết thúc: deploy completed, gate G5.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: duyệt G5 chu trình 3.
 
 ### 2026-12-09 — Review 4 + sửa + QA C3 (phần Claude)
 1. Giai đoạn vừa làm: Review C3, sửa, QA tự động.
