@@ -2,11 +2,11 @@
 project: "qa-scanshard-tags (ScanTag)"
 project_type: "khác"     # Chrome extension MV3 (công cụ QA nội bộ)
 phase: maintain
-status: awaiting_human_approval
-gate: G5
+status: completed
+gate: null
 blocked_reason: null
 cycle: 2
-change_ref: docs/changes/C2-icon-update-check.md
+change_ref: null
 fix_rounds: 0
 release_ref: null
 
@@ -35,6 +35,7 @@ approvals:
   - {gate: G5, date: 2026-12-09, cycle: 1, artifact: docs/reports/deploy-1.md, scope: "Hoàn tất chu trình ScanTag v4.0 (commit 20101a4, GitHub public main)", status: valid}
   - {gate: G2, date: 2026-12-09, cycle: 2, artifact: docs/changes/C2-icon-update-check.md, sha256: 559a6743606159d4fce9bad588e75e6b496ace996ae069f40d7cfd3b31e6d614, scope: "C2 icon mới + báo bản mới (v4.1), gộp C1", status: valid}
   - {gate: G4, date: 2026-12-09, cycle: 2, artifact: docs/qa-report.md, sha256: 58b6fadb1a9f50d50324028b4aab1ef79085068c09d62374daffb97f593ba7bb, scope: "ScanTag v4.1 — commit + push GitHub main (public)", status: valid}
+  - {gate: G5, date: 2026-12-09, cycle: 2, artifact: docs/reports/deploy-2.md, scope: "Hoàn tất chu trình 2: ScanTag v4.1 (commit 95980b0)", status: valid}
 
 prompts_from_plan_sha256: e82ecc07d3e44b767ad3c166bc4bb73b160ee18ad921892bb1f2587aa8dc498c
 decisions:
@@ -57,6 +58,7 @@ decisions:
   - {date: 2026-12-09, text: "G4 duyệt: tạo git và đẩy lên GitHub (v4.0)", by: user}
   - {date: 2026-12-09, text: "G5 duyệt: hoàn tất v4.0", by: user}
   - {date: 2026-12-09, text: "C2 QA U1–U6 PASS, G4: push 4.1", by: user}
+  - {date: 2026-12-09, text: "G5 chu trình 2 duyệt: v4.1 hoàn tất", by: user}
 open_questions: []
 artifacts:
   - {path: docs/analysis.md, phase: analyze}
@@ -73,19 +75,31 @@ artifacts:
   - {path: docs/qa-report.md, phase: qa}
   - {path: docs/reports/deploy-1.md, phase: deploy}
 context_files: [docs/analysis.md, docs/domain.md, docs/architecture.md, docs/ui-spec.md, docs/plan.md]
-current_task: "Chờ G5 chu trình 2"
-next_task: "Maintain: chờ thay đổi mới (tồn đọng F7, N3, nit)"
+current_task: null
+next_task: "Maintain: chờ thay đổi mới (tồn đọng F7, N3, nit review-3)"
 last_verification: {date: 2026-12-09, command: "demo C trong Browser pane: chạy T3–T6, thêm kiểm tra State, scan có tiến trình", result: "đúng như analysis bản 2; chưa xem trong Chrome của người dùng"}
 updated: 2026-12-09
 ---
 
 ## Tóm tắt cho người đọc
 
-- **Giai đoạn / trạng thái hiện tại:** Maintain, chu trình v4.0 hoàn tất.
-- **Đang chờ:** G5 chu trình 2 (v4.1 đã lên GitHub).
+- **Giai đoạn / trạng thái hiện tại:** Maintain, v4.1 hoàn tất.
+- **Đang chờ:** không.
 - **Hành động tiếp theo:** /vc kèm yêu cầu thay đổi mới (tồn đọng: F7, N3, nit).
 
 ## Nhật ký bàn giao
+
+### 2026-12-09 — G5 chu trình 2
+1. Giai đoạn vừa làm: G5, đóng chu trình 2 (v4.1).
+2. Đầu vào và phiên bản artifact: deploy-2.md, commit 95980b0.
+3. Việc đã làm: ghi duyệt G5, change_ref về null.
+4. File đã tạo/sửa: state.
+5. Lệnh đã chạy và kết quả thực tế: git commit/push.
+6. Quyết định/giả định mới: bài học — mỗi bản phát hành phải tăng version trong manifest (README).
+7. Blockers, rủi ro, việc chưa làm: F7, N3, nit F4–F6 (review-3).
+8. Trạng thái workflow sau khi kết thúc: maintain, completed.
+9. Ai hành động tiếp: người dùng.
+10. Hành động kế tiếp hợp lệ: /vc kèm yêu cầu mới.
 
 ### 2026-12-09 — Deploy chu trình 2 (v4.1)
 1. Giai đoạn vừa làm: QA (người dùng U1–U6 PASS) → G4 → Deploy.
